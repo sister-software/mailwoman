@@ -12,6 +12,7 @@
 import { type CityTileset, cityTilesetPath } from "@mailwoman/structures/city-tilesets"
 import cityTilesets from "@mailwoman/structures/data/city-tilesets.json" with { type: "json" }
 import landmarksData from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
+import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { isPublicLandmark, type Landmark } from "@mailwoman/structures/landmarks"
 import type { Map as MapLibreMap } from "maplibre-gl"
 import { useEffect, useRef, useState } from "react"
@@ -290,6 +291,33 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 		const runtimeBaseURL = runtimeWorkerOrigin ?? (runtimeCatalogURL ? new URL("/", runtimeCatalogURL) : null)
 
+		let pendingSuppressionTimer: ReturnType<typeof setTimeout> | null = null
+		let pendingLoaded: readonly Landmark[] = []
+		let pendingViewBounds: LatLonBounds | null = null
+
+		const flushSuppressions = () => {
+			pendingSuppressionTimer = null
+
+			if (runtimeDisposed || !pendingViewBounds) return
+
+			const loaded = pendingLoaded
+			const viewBounds = pendingViewBounds
+			const suppression = collectLoadedLandmarkSuppressions(loaded, viewBounds, MAX_HIDDEN_AREAS)
+			suppressedAssemblyIDsRef.current = suppression.assemblyIDs
+			suppressedShapesRef.current = suppression.spatialShapes
+			activeBridgeCorridorsRef.current = suppression.bridgeCorridors
+			buildingsRef.current?.setSuppressedAssemblyIDs(suppression.assemblyIDs)
+			buildingsRef.current?.setSuppressedShapes(suppression.spatialShapes)
+			// Whole-assembly spatial suppression handles landmarks without per-vertex GPU slicing.
+			landmarkFallbackAreasRef.current = []
+			buildingsRef.current?.setHiddenAreas([...cityBoundsRef.current])
+			applyLoadedBridgeCorridorSuppression(map, suppression.bridgeCorridors, savedBridgeFilters)
+			layerHandles.setSuppressedBridgeCorridors(suppression.bridgeCorridors)
+			layerHandles.setActiveLandmarkCredits(collectActiveLandmarkCredits(loaded))
+			layerHandles.bridgeHeightSampler.setLoadedLandmarks(loaded)
+			compactBridgesRef.current?.setSuppressedCorridors(suppression.bridgeCorridors)
+		}
+
 		const landmarksLayer = new LandmarksLayer({
 			landmarks: PUBLIC_LANDMARKS,
 			resolveModelURL: resolveLandmarkURL,
@@ -301,20 +329,12 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 				}),
 			heightSampler: layerHandles.bridgeHeightSampler,
 			onLoadedChange: (loaded, viewBounds) => {
-				const suppression = collectLoadedLandmarkSuppressions(loaded, viewBounds, MAX_HIDDEN_AREAS)
-				suppressedAssemblyIDsRef.current = suppression.assemblyIDs
-				suppressedShapesRef.current = suppression.spatialShapes
-				activeBridgeCorridorsRef.current = suppression.bridgeCorridors
-				buildingsRef.current?.setSuppressedAssemblyIDs(suppression.assemblyIDs)
-				buildingsRef.current?.setSuppressedShapes(suppression.spatialShapes)
-				// Whole-assembly spatial suppression handles landmarks without per-vertex GPU slicing.
-				landmarkFallbackAreasRef.current = []
-				buildingsRef.current?.setHiddenAreas([...cityBoundsRef.current])
-				applyLoadedBridgeCorridorSuppression(map, suppression.bridgeCorridors, savedBridgeFilters)
-				layerHandles.setSuppressedBridgeCorridors(suppression.bridgeCorridors)
-				layerHandles.setActiveLandmarkCredits(collectActiveLandmarkCredits(loaded))
-				layerHandles.bridgeHeightSampler.setLoadedLandmarks(loaded)
-				compactBridgesRef.current?.setSuppressedCorridors(suppression.bridgeCorridors)
+				pendingLoaded = loaded
+				pendingViewBounds = viewBounds
+
+				if (pendingSuppressionTimer === null) {
+					pendingSuppressionTimer = setTimeout(flushSuppressions, 80)
+				}
 			},
 		})
 
@@ -427,6 +447,12 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 		return () => {
 			runtimeDisposed = true
+
+			if (pendingSuppressionTimer !== null) {
+				clearTimeout(pendingSuppressionTimer)
+				pendingSuppressionTimer = null
+			}
+
 			sessionClient?.clear()
 
 			if (hasRuntimeSource) {

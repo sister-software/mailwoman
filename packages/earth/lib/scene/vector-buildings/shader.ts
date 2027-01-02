@@ -6,6 +6,7 @@
  *   pitch-accordion height scaling and per-fragment IGN screen-door dithering.
  */
 
+import { ACCORDION_FLAT_GLSL } from "../accordion.ts"
 import { IGN_DITHER_GLSL } from "../dither.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 
@@ -48,14 +49,14 @@ out vec3 v_color;
 out vec3 v_world_m;
 out float v_occluder_alpha;
 
+${ACCORDION_FLAT_GLSL}
+
 void main() {
 	vec2 tileXY = a_xy * 0.25;
 	float baseAltM = a_alt * 0.015625;
 	// Compact flat-angle relief keeps buildings shorter than street trees at top-down pitch
-	// while preserving subtle height separation for stacked building_part setbacks.
-	float flatAltM = baseAltM <= 0.001
-		? 0.0
-		: min(6.2, 1.8 + log2(1.0 + baseAltM * 0.12) * 0.82);
+	// while clearing the 0.04 m shadow plane and avoiding a discontinuity at Z = 0.
+	float flatAltM = baseAltM <= 0.001 ? 0.0 : accordionFlatHeightM(baseAltM);
 	float altM = mix(flatAltM, baseAltM, u_pitch_expand) * u_height_scale;
 	gl_Position = projectTileFor3D(tileXY, altM);
 

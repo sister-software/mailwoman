@@ -43,6 +43,7 @@ export const LANDMARKS_LAYER_ID = "earth-landmarks"
 const LANDMARK_MIN_ZOOM = 12
 const MAX_PROJECTION_TRANSITION = 0.01
 const MAX_RESIDENT_LANDMARKS = 64
+const MAX_CONCURRENT_GLB_FETCHES = 6
 const DEG_TO_RAD = Math.PI / 180
 const FULL_ALPHA = 255
 const HTTP_GONE = 410
@@ -242,6 +243,39 @@ function sceneMeshToLandmarkMesh(sceneMesh: SceneMesh): LandmarkMesh {
 	}
 }
 
+function landmarkPriorityScore(landmark: Landmark, rawBounds: LatLonBounds): number {
+	const centerLon = (rawBounds.minLon + rawBounds.maxLon) * 0.5
+	const centerLat = (rawBounds.minLat + rawBounds.maxLat) * 0.5
+	const ring = landmark.suppressBridgeCorridor?.length ? landmark.suppressBridgeCorridor : landmark.suppressPolygon
+	let minLon = landmark.anchor[0]
+	let maxLon = landmark.anchor[0]
+	let minLat = landmark.anchor[1]
+	let maxLat = landmark.anchor[1]
+
+	if (ring?.length) {
+		for (const [lon, lat] of ring) {
+			minLon = Math.min(minLon, lon)
+			maxLon = Math.max(maxLon, lon)
+			minLat = Math.min(minLat, lat)
+			maxLat = Math.max(maxLat, lat)
+		}
+	}
+
+	const dx = centerLon < minLon ? minLon - centerLon : centerLon > maxLon ? centerLon - maxLon : 0
+	const dy = centerLat < minLat ? minLat - centerLat : centerLat > maxLat ? centerLat - maxLat : 0
+	const distDeg = Math.hypot(dx, dy)
+
+	const inViewport =
+		maxLon >= rawBounds.minLon &&
+		minLon <= rawBounds.maxLon &&
+		maxLat >= rawBounds.minLat &&
+		minLat <= rawBounds.maxLat
+
+	const isBridge = Boolean(landmark.suppressBridgeCorridor?.length)
+
+	return (inViewport ? 0 : 10) + (isBridge ? 0 : 1) + distDeg
+}
+
 const MIN_VIEW_PADDING_DEG = 0.012
 
 function expandedBounds(map: MapLibreMap): LatLonBounds {
@@ -290,7 +324,7 @@ export class LandmarksLayer implements CustomLayerInterface {
 	#map: MapLibreMap | null = null
 	#gl: WebGL2RenderingContext | null = null
 	#program: LandmarkProgram | null = null
-	#lastReportedKey = ""
+	#lastReportedKey: string | null = null
 
 	constructor(options: LandmarksLayerOptions) {
 		this.#landmarks = options.landmarks
@@ -435,7 +469,7 @@ export class LandmarksLayer implements CustomLayerInterface {
 			}
 		}
 
-		this.#lastReportedKey = ""
+		this.#lastReportedKey = null
 
 		if (this.#map) {
 			const viewBounds = expandedBounds(this.#map)
@@ -508,7 +542,7 @@ export class LandmarksLayer implements CustomLayerInterface {
 		this.#cache.clear()
 		this.#inFlight.clear()
 		this.#failedPaths.clear()
-		this.#lastReportedKey = ""
+		this.#lastReportedKey = null
 		this.#program = null
 		this.#gl = null
 		this.#map = null
@@ -526,7 +560,13 @@ export class LandmarksLayer implements CustomLayerInterface {
 		const generation = this.#generation
 		const active = this.#inFlight.get(landmark.id)
 
-		if ((active && active.path === path && active.generation === generation) || this.#failedPaths.has(path)) return
+		if (
+			(active && active.path === path && active.generation === generation) ||
+			this.#failedPaths.has(path) ||
+			this.#inFlight.size >= MAX_CONCURRENT_GLB_FETCHES
+		) {
+			return
+		}
 
 		this.#inFlight.set(landmark.id, { path, generation })
 
@@ -617,9 +657,20 @@ export class LandmarksLayer implements CustomLayerInterface {
 			return
 		}
 
-		const nearLandmarks = this.#landmarks.filter((landmark) =>
-			latLonBoundsContain(viewBounds, landmark.anchor[1], landmark.anchor[0])
-		)
+		const bounds = map.getBounds()
+
+		const rawBounds: LatLonBounds = {
+			minLon: bounds.getWest(),
+			maxLon: bounds.getEast(),
+			minLat: bounds.getSouth(),
+			maxLat: bounds.getNorth(),
+		}
+
+		// Prioritize in-viewport and bridge landmarks by bbox distance before loading or evicting.
+		const nearLandmarks = this.#landmarks
+			.filter((landmark) => latLonBoundsContain(viewBounds, landmark.anchor[1], landmark.anchor[0]))
+			.toSorted((a, b) => landmarkPriorityScore(a, rawBounds) - landmarkPriorityScore(b, rawBounds))
+			.slice(0, MAX_RESIDENT_LANDMARKS)
 
 		const nearIDs = new Set(nearLandmarks.map((entry) => entry.id))
 		const drawable: Array<{ readonly landmark: Landmark; readonly gpu: GPULandmarkMesh }> = []
@@ -749,7 +800,10 @@ export class LandmarksLayer implements CustomLayerInterface {
 	}
 
 	#reportLoaded(loaded: readonly Landmark[], viewBounds: LatLonBounds): void {
-		const key = `${loaded.map((entry) => entry.id).join(",")}|${viewBounds.minLon.toFixed(3)},${viewBounds.minLat.toFixed(3)},${viewBounds.maxLon.toFixed(3)},${viewBounds.maxLat.toFixed(3)}`
+		const key = loaded
+			.map((entry) => entry.id)
+			.toSorted()
+			.join(",")
 
 		if (key === this.#lastReportedKey) return
 		this.#lastReportedKey = key

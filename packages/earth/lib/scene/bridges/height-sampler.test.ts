@@ -51,9 +51,12 @@ describe("BridgeHeightSampler and sampleBridgeElevationM", () => {
 		const approach = sampler.sample(midLon, midLat)
 		expect(approach?.elevationM).toBeCloseTo(30.9, 1)
 
-		// At 0° pitch (pitchExpand = 0), rendered height matches shader accordionHeight() with no discontinuity at z = 0.
+		// At 0° pitch (pitchExpand = 0), rendered height matches the unified continuous rational accordion curve.
 		expect(accordionBridgeElevationM(0, 0)).toBe(0)
+		expect(accordionBridgeElevationM(-3, 0)).toBe(-3)
+		expect(accordionBridgeElevationM(0.05, 0)).toBeGreaterThan(0.04)
 		expect(accordionBridgeElevationM(0.1, 0)).toBeLessThan(0.15)
+		expect(accordionBridgeElevationM(381, 0)).toBeLessThanOrEqual(6)
 		sampler.setPitchExpand(0)
 		const flatMidspan = sampler.sample(-73.9963475, 40.7056985)
 		expect(flatMidspan?.elevationM).toBeCloseTo(41.1, 1)

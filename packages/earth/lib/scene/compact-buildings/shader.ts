@@ -7,6 +7,7 @@
  * Provides IGN-dithered and discard-free opaque variants sharing pinned attribute locations.
  */
 
+import { ACCORDION_FLAT_GLSL } from "../accordion.ts"
 import { IGN_DITHER_GLSL } from "../dither.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import { FacadeClass } from "./decode.ts"
@@ -48,9 +49,11 @@ bool hidden(vec2 position) {
 	return false;
 }
 
+${ACCORDION_FLAT_GLSL}
+
 float accordionAltitude(float baseAltM) {
-	// Keep the flat-pitch log curve strictly monotonic (no hard cap) so tall towers and spires never collapse to equal Z.
-	float flatAltM = baseAltM <= 0.001 ? 0.0 : 1.8 + log2(1.0 + baseAltM * 0.12) * 0.72;
+	// Keep the flat-pitch rational+log curve strictly monotonic and continuous across ground level.
+	float flatAltM = baseAltM <= 0.001 ? 0.0 : accordionFlatHeightM(baseAltM);
 	return mix(flatAltM, baseAltM, u_pitch_expand) * u_height_scale;
 }
 

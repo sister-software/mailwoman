@@ -26,6 +26,15 @@ export const BRIDGE_SUPPRESSION_FILTER_OWNER = "bridge-suppression"
  */
 export type SavedBridgeLayerFilters = Map<string, FilterSpecification | undefined>
 
+const LAST_CORRIDOR_KEYS = new WeakMap<MapLibreMap, string>()
+
+function bridgeCorridorKey(corridors: readonly BridgeCorridorRing[]): string {
+	return corridors
+		.map((ring) => ring.map(([lon, lat]) => `${lon.toFixed(6)},${lat.toFixed(6)}`).join(";"))
+		.toSorted()
+		.join("|")
+}
+
 /**
  * Applies loaded-only corridor exclusion filters to every `roads_bridges_*` style layer.
  *
@@ -46,6 +55,10 @@ export function applyLoadedBridgeCorridorSuppression(
 		return
 	}
 
+	const nextKey = bridgeCorridorKey(corridors)
+
+	if (savedFilters.size && LAST_CORRIDOR_KEYS.get(map) === nextKey) return
+
 	const coordinator = getRuntimeStyleCoordinator(map)
 	const exclusionClause = buildBridgeCorridorExclusionFilter(undefined, corridors)
 
@@ -58,6 +71,8 @@ export function applyLoadedBridgeCorridorSuppression(
 
 		coordinator.setFilterClause(BRIDGE_SUPPRESSION_FILTER_OWNER, layer.id, exclusionClause)
 	}
+
+	LAST_CORRIDOR_KEYS.set(map, nextKey)
 }
 
 /**
@@ -67,4 +82,5 @@ export function restoreBridgeCorridorSuppression(map: MapLibreMap, savedFilters:
 	const coordinator = getRuntimeStyleCoordinator(map)
 	coordinator.clearOwnerFilters(BRIDGE_SUPPRESSION_FILTER_OWNER)
 	savedFilters.clear()
+	LAST_CORRIDOR_KEYS.delete(map)
 }
