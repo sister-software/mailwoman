@@ -444,7 +444,14 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 					compactDecodeSuppressionOptions(this.#suppression, x)
 				)
 
-				const retainForWatch = shouldRetainCompactTileForSuppression(this.#suppression, z, x, y, decoded.assemblyIDs)
+				const retainForWatch = shouldRetainCompactTileForSuppression(
+					this.#suppression,
+					z,
+					x,
+					y,
+					decoded.assemblyIDs,
+					DETAIL_TILE_ZOOM
+				)
 
 				this.#upload(z, x, y, key, decoded, this.#retainRawTiles || retainForWatch ? bytes : undefined)
 				this.stats.tileReadyMs.push(Math.round(performance.now() - started))
@@ -718,6 +725,13 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	 */
 	setWatchSuppressionBounds(bounds: ReadonlyArray<readonly [number, number, number, number]>): void {
 		this.#suppression.watchBounds = bounds
+	}
+
+	/**
+	 * Registers `MWC1` bounds so only detail (`z14`) tiles retain raw `MWB2` bytes.
+	 */
+	setWatchMWC1Bounds(bounds: ReadonlyArray<readonly [number, number, number, number]>): void {
+		this.#suppression.mwc1WatchBounds = bounds
 	}
 
 	/**

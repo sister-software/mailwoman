@@ -36,6 +36,7 @@ import {
 } from "./compact-buildings/layer.ts"
 import { MAX_HIDDEN_AREAS } from "./compact-buildings/shader.ts"
 import type { SpatialSuppressionShape } from "./compact-buildings/spatial-suppression.ts"
+import { CUSTOM_MESH_TILES_LAYER_ID, CustomMeshTilesLayer } from "./custom-meshes/layer.ts"
 import {
 	applyLoadedBridgeCorridorSuppression,
 	restoreBridgeCorridorSuppression,
@@ -46,6 +47,7 @@ import { collectLandmarkWatchBounds, collectLoadedLandmarkSuppressions } from ".
 import {
 	collectActiveLandmarkCredits,
 	type EarthRuntimeCatalogResponse,
+	type EarthRuntimeMWC1Config,
 	EarthRuntimeSessionStore,
 	mergeLandmarkCatalogs,
 	resolveLandmarkFetchRequest,
@@ -184,6 +186,13 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		collectLandmarkWatchBounds(PUBLIC_LANDMARKS)
 	)
 
+	const mwc1WatchBoundsRef = useRef<ReadonlyArray<readonly [number, number, number, number]>>([])
+	const mwc1SuppressedIDsRef = useRef<ReadonlySet<number>>(new Set())
+	const landmarkSuppressedIDsRef = useRef<ReadonlySet<number>>(new Set())
+	const [mwc1Config, setMWC1Config] = useState<EarthRuntimeMWC1Config | null>(null)
+	const mwc1RuntimeBaseURLRef = useRef<URL | null>(null)
+	const runtimeSessionRef = useRef<EarthRuntimeSessionStore | null>(null)
+
 	const suppressedAssemblyIDsRef = useRef<ReadonlySet<number>>(new Set())
 	const suppressedShapesRef = useRef<readonly SpatialSuppressionShape[]>([])
 	const activeBridgeCorridorsRef = useRef<ReadonlyArray<readonly (readonly [number, number])[]>>([])
@@ -289,7 +298,9 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			? new EarthRuntimeSessionStore({ runtimeOrigin: runtimeWorkerOrigin })
 			: null
 
+		runtimeSessionRef.current = sessionClient
 		const runtimeBaseURL = runtimeWorkerOrigin ?? (runtimeCatalogURL ? new URL("/", runtimeCatalogURL) : null)
+		mwc1RuntimeBaseURLRef.current = runtimeBaseURL
 
 		let pendingSuppressionTimer: ReturnType<typeof setTimeout> | null = null
 		let pendingLoaded: readonly Landmark[] = []
@@ -303,10 +314,12 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			const loaded = pendingLoaded
 			const viewBounds = pendingViewBounds
 			const suppression = collectLoadedLandmarkSuppressions(loaded, viewBounds, MAX_HIDDEN_AREAS)
-			suppressedAssemblyIDsRef.current = suppression.assemblyIDs
+			landmarkSuppressedIDsRef.current = suppression.assemblyIDs
+			const mergedIDs = new Set([...suppression.assemblyIDs, ...mwc1SuppressedIDsRef.current])
+			suppressedAssemblyIDsRef.current = mergedIDs
 			suppressedShapesRef.current = suppression.spatialShapes
 			activeBridgeCorridorsRef.current = suppression.bridgeCorridors
-			buildingsRef.current?.setSuppressedAssemblyIDs(suppression.assemblyIDs)
+			buildingsRef.current?.setSuppressedAssemblyIDs(mergedIDs)
 			buildingsRef.current?.setSuppressedShapes(suppression.spatialShapes)
 			// Whole-assembly spatial suppression handles landmarks without per-vertex GPU slicing.
 			landmarkFallbackAreasRef.current = []
@@ -351,6 +364,10 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			buildingsRef.current?.setWatchAssemblyIDs(watchIDsRef.current)
 			buildingsRef.current?.setWatchSuppressionBounds(watchBoundsRef.current)
 			landmarksLayer.setLandmarks(merged.landmarks)
+			const nextMWC1 = payload?.mwc1 ?? null
+			mwc1WatchBoundsRef.current = nextMWC1?.bounds ?? []
+			buildingsRef.current?.setWatchMWC1Bounds(mwc1WatchBoundsRef.current)
+			setMWC1Config(nextMWC1)
 		}
 
 		const refreshRuntimeCatalog = async (forceSessionRefresh = false) => {
@@ -454,6 +471,11 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			}
 
 			sessionClient?.clear()
+			runtimeSessionRef.current = null
+			mwc1RuntimeBaseURLRef.current = null
+			mwc1WatchBoundsRef.current = []
+			mwc1SuppressedIDsRef.current = new Set()
+			landmarkSuppressedIDsRef.current = new Set()
 
 			if (hasRuntimeSource) {
 				globalThis.removeEventListener("mailwoman:earth-runtime-refresh", onRuntimeRefresh)
@@ -494,6 +516,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		buildings.setSceneLook(lookStore.resolved)
 		buildings.setWatchAssemblyIDs(watchIDsRef.current)
 		buildings.setWatchSuppressionBounds(watchBoundsRef.current)
+		buildings.setWatchMWC1Bounds(mwc1WatchBoundsRef.current)
 		buildings.setSuppressedAssemblyIDs(suppressedAssemblyIDsRef.current)
 		buildings.setSuppressedShapes(suppressedShapesRef.current)
 
@@ -636,6 +659,67 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			}
 		}
 	}, [map, budget, cityModelsEnabled, buildingsEngaged, cityDwell.everArmed])
+
+	useEffect(() => {
+		const runtimeBaseURL = mwc1RuntimeBaseURLRef.current
+
+		if (!map || !tileset || !buildingsEngaged || !mwc1Config || !runtimeBaseURL) return
+
+		const sessionClient = runtimeSessionRef.current
+
+		const customMeshes = new CustomMeshTilesLayer({
+			config: mwc1Config,
+			runtimeBaseURL,
+			...(sessionClient ? { getPrefixToken: (prefix) => sessionClient.getTokenForPrefix(prefix) } : {}),
+			onSuppressionChange: (ids) => {
+				mwc1SuppressedIDsRef.current = ids
+				const mergedIDs = new Set([...landmarkSuppressedIDsRef.current, ...ids])
+				suppressedAssemblyIDsRef.current = mergedIDs
+				buildingsRef.current?.setSuppressedAssemblyIDs(mergedIDs)
+			},
+		})
+
+		customMeshes.setSceneLook(lookStore.resolved)
+
+		const unsubscribeLook = lookStore.subscribe((resolved) => {
+			customMeshes.setSceneLook(resolved)
+		})
+
+		const unregisterCustomMeshes = layerHandles.registerCustomMeshes(customMeshes)
+
+		const mountCustomMeshes = () => {
+			if (map.getLayer(CUSTOM_MESH_TILES_LAYER_ID)) return
+			const style = map.getStyle()
+
+			if (!style?.layers?.length) return
+
+			const beforeSlot = map.getLayer(LANDMARKS_LAYER_ID)
+				? LANDMARKS_LAYER_ID
+				: getRuntimeStyleCoordinator(map).beforeSlot("point-labels")
+
+			map.addLayer(customMeshes, beforeSlot)
+		}
+
+		mountCustomMeshes()
+		map.on("style.load", mountCustomMeshes)
+		map.on("styledata", mountCustomMeshes)
+		map.on("load", mountCustomMeshes)
+
+		return () => {
+			unregisterCustomMeshes()
+			unsubscribeLook()
+			map.off("style.load", mountCustomMeshes)
+			map.off("styledata", mountCustomMeshes)
+			map.off("load", mountCustomMeshes)
+			mwc1SuppressedIDsRef.current = new Set()
+			suppressedAssemblyIDsRef.current = new Set(landmarkSuppressedIDsRef.current)
+			buildingsRef.current?.setSuppressedAssemblyIDs(suppressedAssemblyIDsRef.current)
+
+			if (map.getLayer(CUSTOM_MESH_TILES_LAYER_ID)) {
+				map.removeLayer(CUSTOM_MESH_TILES_LAYER_ID)
+			}
+		}
+	}, [map, tileset, buildingsEngaged, mwc1Config, lookStore, layerHandles])
 
 	// Once mounted, compact MWB2 tiles stream continuously during pans (capped by MAX_REQUESTS).
 	// Heavy 3D Tiles city models still wait for camera dwell.

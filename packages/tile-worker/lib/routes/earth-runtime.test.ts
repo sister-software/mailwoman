@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { REQUEST_TOKEN_HEADER, signRequestToken } from "@mailwoman/api-kit/admission"
+import { REQUEST_TOKEN_HEADER, signPrefixRequestToken, signRequestToken } from "@mailwoman/api-kit/admission"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import type { ExecutionContext as HonoExecutionContext } from "hono"
 import { describe, expect, it } from "vitest"
@@ -501,5 +501,113 @@ describe("/earth-runtime/v1/* restricted routes", () => {
 		expect(limited.status).toBe(429)
 		expect(limited.headers.get("retry-after")).toBe("60")
 		expect(cache.entries.size).toBe(0)
+	})
+
+	it("issues and enforces prefix HMAC tokens for /earth-runtime/v1/mwc1/:rev/:z/:x/:y.bin uncached", async () => {
+		const cache = memoryCache()
+		const app = createTileWorkerApp({ cache })
+		const rev = "pilot-v1"
+		const tileID = "15/9649/12315"
+		const prefix = `/earth-runtime/v1/mwc1/${rev}/`
+		const tilePath = `${prefix}${tileID}.bin`
+
+		const catalogWithMWC1 = stringifyJSON({
+			version: 1,
+			distribution: "service-runtime",
+			generatedAt: "2027-01-02T05:00:00.000Z",
+			landmarks: [],
+			mwc1: {
+				rev,
+				zoom: 15,
+				cacheMode: "no-store",
+				tiles: [tileID],
+			},
+		})
+
+		const runtimeBucket = makeFakeR2Bucket({
+			"earth-runtime/v1/catalog.json": catalogWithMWC1,
+			[`earth-runtime/v1/mwc1/${rev}/${tileID}.bin`]: SAMPLE_GZIP_BYTES,
+		})
+
+		const env: TileWorkerEnv = {
+			MAILWOMAN_TILES_BUCKET: makeFakeR2Bucket({}).bucket,
+			PMTILES_PATH: "",
+			MAILWOMAN_EARTH_RUNTIME_BUCKET: runtimeBucket.bucket,
+			MAILWOMAN_EARTH_RUNTIME_SIGNING_SECRET: TEST_SECRET,
+		}
+
+		const sessionRes = await app.request(
+			"/earth-runtime/v1/session",
+			{ method: "POST", headers: { origin: EARTH_ORIGIN } },
+			env,
+			executionContext
+		)
+
+		expect(sessionRes.status).toBe(200)
+		const sessionBody = (await sessionRes.json()) as { prefixTokens: Record<string, string> }
+		const prefixToken = sessionBody.prefixTokens[prefix]
+		expect(prefixToken).toBeTruthy()
+
+		const now = Math.floor(Date.now() / 1000)
+
+		const exactToken = await signRequestToken({
+			secret: TEST_SECRET,
+			path: tilePath,
+			timestampSeconds: now,
+			origin: EARTH_ORIGIN,
+		})
+
+		const badExact = await app.request(
+			tilePath,
+			{ headers: { origin: EARTH_ORIGIN, [REQUEST_TOKEN_HEADER]: exactToken } },
+			env,
+			executionContext
+		)
+
+		expect(badExact.status).toBe(403)
+
+		const otherPrefixToken = await signPrefixRequestToken({
+			secret: TEST_SECRET,
+			prefix: "/earth-runtime/v1/mwc1/pilot-v2/",
+			timestampSeconds: now,
+			origin: EARTH_ORIGIN,
+		})
+
+		const badRev = await app.request(
+			tilePath,
+			{ headers: { origin: EARTH_ORIGIN, [REQUEST_TOKEN_HEADER]: otherPrefixToken } },
+			env,
+			executionContext
+		)
+
+		expect(badRev.status).toBe(403)
+
+		const okRes = await app.request(
+			tilePath,
+			{ headers: { origin: EARTH_ORIGIN, [REQUEST_TOKEN_HEADER]: prefixToken! } },
+			env,
+			executionContext
+		)
+
+		expect(okRes.status).toBe(200)
+		expect(okRes.headers.get("content-encoding")).toBe("gzip")
+		expect(okRes.headers.get("cache-control")).toBe("private, no-store")
+		expect(okRes.headers.get("vary")).toContain("Origin")
+		expect(okRes.headers.get("x-mailwoman-distribution")).toBe("service-runtime")
+		expect(cache.entries.size).toBe(0)
+
+		const withdrawnEnv: TileWorkerEnv = {
+			...env,
+			MAILWOMAN_EARTH_RUNTIME_WITHDRAWN_IDS: `mwc1:${rev}/${tileID}`,
+		}
+
+		const goneRes = await app.request(
+			tilePath,
+			{ headers: { origin: EARTH_ORIGIN, [REQUEST_TOKEN_HEADER]: prefixToken! } },
+			withdrawnEnv,
+			executionContext
+		)
+
+		expect(goneRes.status).toBe(410)
 	})
 })

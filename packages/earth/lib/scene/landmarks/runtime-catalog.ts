@@ -37,6 +37,7 @@ export interface EarthRuntimeSessionPayload {
 	readonly catalogPath: string
 	readonly catalogToken: string
 	readonly assetTokens: Readonly<Record<string, string>>
+	readonly prefixTokens?: Readonly<Record<string, string>>
 	readonly issuedAt: number
 	readonly expiresAt: number
 	readonly ttlSeconds?: number
@@ -221,6 +222,34 @@ export class EarthRuntimeSessionStore {
 
 		return session.assetTokens[pathname] ?? null
 	}
+
+	/**
+	 * Returns the short-lived domain-separated HMAC token scoped to `prefix`
+	 * (which must start and end with `/`), renewing the session once when nearing or past expiry.
+	 */
+	async getTokenForPrefix(prefix: string): Promise<string | null> {
+		if (prefix.length < 2 || !prefix.startsWith("/") || !prefix.endsWith("/")) {
+			return null
+		}
+
+		const session = await this.ensureSession(false)
+
+		if (!session?.prefixTokens) return null
+
+		return session.prefixTokens[prefix] ?? null
+	}
+}
+
+/**
+ * Optional `MWC1` regional custom mesh tile configuration carried in the runtime catalog.
+ */
+export interface EarthRuntimeMWC1Config {
+	readonly rev: string
+	readonly zoom: number
+	readonly cacheMode?: string
+	readonly tiles?: readonly string[]
+	readonly bounds: ReadonlyArray<readonly [number, number, number, number]>
+	readonly basePath?: string
 }
 
 /**
@@ -232,6 +261,7 @@ export interface EarthRuntimeCatalogResponse {
 	readonly catalogRevision?: string
 	readonly generatedAt?: string
 	readonly landmarks: readonly Landmark[]
+	readonly mwc1?: EarthRuntimeMWC1Config
 	readonly withdrawnIDs?: readonly string[]
 }
 

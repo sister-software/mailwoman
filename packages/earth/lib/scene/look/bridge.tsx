@@ -14,6 +14,7 @@ import { createContext, type ReactNode, useCallback, useContext, useState, useSy
 import { BridgeHeightSampler } from "../bridges/height-sampler.ts"
 import type { CompactBridgesLayer } from "../bridges/layer.ts"
 import type { CompactBuildingsLayer } from "../compact-buildings/layer.ts"
+import type { CustomMeshTilesLayer } from "../custom-meshes/layer.ts"
 import type { LandmarksLayer } from "../landmarks/layer.ts"
 import type { ActiveLandmarkCredit } from "../landmarks/runtime-catalog.ts"
 import type { InstancedTreesLayer } from "../trees/layer.ts"
@@ -25,6 +26,7 @@ export class SceneLayerRegistry {
 	#trees: InstancedTreesLayer | null = null
 	#compactBuildings: CompactBuildingsLayer | null = null
 	#compactBridges: CompactBridgesLayer | null = null
+	#customMeshes: CustomMeshTilesLayer | null = null
 	#landmarks: LandmarksLayer | null = null
 	readonly #bridgeHeightSampler = new BridgeHeightSampler()
 	#temporalPlayback: TemporalPlaybackController | null = null
@@ -96,6 +98,10 @@ export class SceneLayerRegistry {
 		return this.#landmarks
 	}
 
+	get customMeshes(): CustomMeshTilesLayer | null {
+		return this.#customMeshes
+	}
+
 	get bridgeHeightSampler(): BridgeHeightSampler {
 		return this.#bridgeHeightSampler
 	}
@@ -144,6 +150,16 @@ export class SceneLayerRegistry {
 		return () => {
 			if (this.#landmarks === layer) {
 				this.#landmarks = null
+			}
+		}
+	}
+
+	registerCustomMeshes(layer: CustomMeshTilesLayer): () => void {
+		this.#customMeshes = layer
+
+		return () => {
+			if (this.#customMeshes === layer) {
+				this.#customMeshes = null
 			}
 		}
 	}
