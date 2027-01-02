@@ -20,7 +20,7 @@ import type { CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 import { filterVisibleSuppressionAreas } from "../landmarks/placement.ts"
 import { mercatorWorld } from "../mercator-world.ts"
 import type { BuildingTileOcclusionIndex } from "../vector-buildings/building-label-occlusion.ts"
-import { decodeBuildingTile, type DecodedBuildingTile, ROOF_STRIDE, WALL_STRIDE } from "./decode.ts"
+import { decodeBuildingTile, type DecodedBuildingTile, RECIPE_WALL_STRIDE, ROOF_STRIDE, WALL_STRIDE } from "./decode.ts"
 import { type CompactProgramSet, type CompactShaderProgram, MAX_HIDDEN_AREAS } from "./shader.ts"
 import {
 	type CompactSuppressionState,
@@ -38,23 +38,26 @@ export interface ResidentTile {
 	readonly y: number
 	readonly key: string
 	readonly wallVAO: WebGLVertexArrayObject
+	readonly recipeWallVAO: WebGLVertexArrayObject | null
+	readonly recipeWallBuffer: WebGLBuffer | null
 	readonly roofVAO: WebGLVertexArrayObject
 	readonly buffers: WebGLBuffer[]
 	wallCount: number
+	recipeWallCount: number
 	roofIndexCount: number
-	readonly bytes: number
+	bytes: number
 	buildings: number
 	readonly uploadedAtMs: number
 	textureStartMs: number
 	lastDrawn: number
 	readonly unitMeters: number
-	readonly occlusion: BuildingTileOcclusionIndex
+	occlusion: BuildingTileOcclusionIndex
 	/**
 	 * Distinct 52-bit assembly IDs present in this tile before suppression filtering.
 	 */
 	readonly assemblyIDs: ReadonlySet<number>
 	/**
-	 * Raw decompressed `MWB2` bytes retained for Look Dev re-tinting or watched landmark IDs.
+	 * Raw decompressed `MWB2`/`MWB3` bytes retained for Look Dev re-tinting or watched landmark IDs.
 	 */
 	rawBytes?: ArrayBuffer
 }
@@ -344,8 +347,8 @@ export function bindCompactLookUniforms(
 }
 
 /**
- * Re-decodes every retained Look Dev tile with updated OKLab `materialTones`
- * and re-uploads its wall and roof vertex buffers in place without rebuilding VAOs.
+ * Re-decodes every retained Look Dev or suppression-watched tile with updated OKLab `materialTones`
+ * and re-uploads its wall, recipe-wall, and roof GPU buffers in place without rebuilding VAOs.
  */
 export function reuploadRetainedCompactTiles(
 	gl: WebGL2RenderingContext,
@@ -353,7 +356,10 @@ export function reuploadRetainedCompactTiles(
 	materialTones: LookBuildingsConfig["materialTones"] | undefined,
 	suppressedAssemblyIDs?: ReadonlySet<number>,
 	suppressedShapes?: readonly SpatialSuppressionShape[]
-): void {
+): { readonly deltaBytes: number; readonly deltaBuildings: number } {
+	let deltaBytes = 0
+	let deltaBuildings = 0
+
 	for (const tile of tiles) {
 		if (!tile.rawBytes) continue
 		const wallBuffer = tile.buffers[0]
@@ -378,18 +384,46 @@ export function reuploadRetainedCompactTiles(
 
 		gl.bindBuffer(gl.ARRAY_BUFFER, wallBuffer)
 		gl.bufferData(gl.ARRAY_BUFFER, decoded.walls, gl.STATIC_DRAW)
+
+		if (tile.recipeWallBuffer) {
+			gl.bindBuffer(gl.ARRAY_BUFFER, tile.recipeWallBuffer)
+			gl.bufferData(gl.ARRAY_BUFFER, decoded.recipeWalls, gl.STATIC_DRAW)
+		}
+
 		gl.bindBuffer(gl.ARRAY_BUFFER, roofBuffer)
 		gl.bufferData(gl.ARRAY_BUFFER, decoded.roofVertices, gl.STATIC_DRAW)
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer)
 		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, decoded.roofIndices, gl.STATIC_DRAW)
+
+		const nextBytes =
+			decoded.walls.byteLength +
+			(tile.recipeWallBuffer ? decoded.recipeWalls.byteLength : 0) +
+			decoded.roofVertices.byteLength +
+			decoded.roofIndices.byteLength
+
+		deltaBytes += nextBytes - tile.bytes
+		deltaBuildings += decoded.buildings - tile.buildings
 		tile.wallCount = decoded.wallCount
+		tile.recipeWallCount = tile.recipeWallBuffer ? decoded.recipeWallCount : 0
 		tile.roofIndexCount = decoded.roofIndices.length
+		tile.bytes = nextBytes
 		tile.buildings = decoded.buildings
+
+		tile.occlusion = {
+			...decoded.occlusion,
+			key: tile.key,
+			z: tile.z,
+			x: tile.x,
+			y: tile.y,
+			unitMeters: tile.unitMeters,
+		}
 	}
+
+	return { deltaBytes, deltaBuildings }
 }
 
 /**
- * Allocates wall and roof VAOs and GPU buffers for one decoded `MWB2` tile.
+ * Allocates wall, optional recipe-wall, and roof VAOs and GPU buffers for one decoded `MWB2`/`MWB3` tile.
  */
 export function uploadCompactBuildingTileBuffers(
 	gl: WebGL2RenderingContext,
@@ -398,6 +432,8 @@ export function uploadCompactBuildingTileBuffers(
 	decoded: DecodedBuildingTile
 ): {
 	readonly wallVAO: WebGLVertexArrayObject
+	readonly recipeWallVAO: WebGLVertexArrayObject | null
+	readonly recipeWallBuffer: WebGLBuffer | null
 	readonly roofVAO: WebGLVertexArrayObject
 	readonly buffers: WebGLBuffer[]
 	readonly bytes: number
@@ -463,13 +499,48 @@ export function uploadCompactBuildingTileBuffers(
 	])
 
 	buffer(gl.ELEMENT_ARRAY_BUFFER, decoded.roofIndices)
+
+	let recipeWallVAO: WebGLVertexArrayObject | null = null
+	let recipeWallBuffer: WebGLBuffer | null = null
+
+	if (decoded.recipeWallCount > 0) {
+		recipeWallVAO = gl.createVertexArray()!
+		gl.bindVertexArray(recipeWallVAO)
+		gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer)
+		bindAttributes(programs.recipeWall, 0, 0, [["a_corner", 2, gl.FLOAT, false, 0]])
+		recipeWallBuffer = gl.createBuffer()!
+		gl.bindBuffer(gl.ARRAY_BUFFER, recipeWallBuffer)
+		gl.bufferData(gl.ARRAY_BUFFER, decoded.recipeWalls, gl.STATIC_DRAW)
+
+		bindAttributes(programs.recipeWall, RECIPE_WALL_STRIDE, 1, [
+			["a_edge", 4, gl.SHORT, false, 0],
+			["a_height", 2, gl.UNSIGNED_SHORT, false, 8],
+			["a_color", 4, gl.UNSIGNED_BYTE, true, 12],
+			["a_run", 2, gl.UNSIGNED_SHORT, false, 16],
+			["a_flags", 4, gl.UNSIGNED_BYTE, false, 20],
+			["a_glass", 4, gl.UNSIGNED_BYTE, false, 24],
+			["a_trim", 4, gl.UNSIGNED_BYTE, false, 28],
+			["a_bays", 4, gl.UNSIGNED_BYTE, false, 32],
+			["a_base_color", 4, gl.UNSIGNED_BYTE, true, 36],
+			["a_recipe_upper", 4, gl.UNSIGNED_BYTE, true, 40],
+			["a_recipe_params", 4, gl.UNSIGNED_BYTE, false, 44],
+			["a_recipe_ribbon", 4, gl.SHORT, false, 48],
+		])
+	}
+
 	gl.bindVertexArray(null)
 
 	return {
 		wallVAO,
+		recipeWallVAO,
+		recipeWallBuffer,
 		roofVAO,
 		buffers,
-		bytes: decoded.walls.byteLength + decoded.roofVertices.byteLength + decoded.roofIndices.byteLength,
+		bytes:
+			decoded.walls.byteLength +
+			(recipeWallBuffer ? decoded.recipeWalls.byteLength : 0) +
+			decoded.roofVertices.byteLength +
+			decoded.roofIndices.byteLength,
 	}
 }
 
@@ -509,6 +580,8 @@ export function bindCompactTileUniforms(
 export function deleteCompactProgramSet(gl: WebGL2RenderingContext, set: CompactProgramSet): void {
 	gl.deleteProgram(set.wall.program)
 	gl.deleteProgram(set.wallOpaque.program)
+	gl.deleteProgram(set.recipeWall.program)
+	gl.deleteProgram(set.recipeWallOpaque.program)
 	gl.deleteProgram(set.roof.program)
 	gl.deleteProgram(set.roofOpaque.program)
 	gl.deleteProgram(set.roofOutline.program)
@@ -596,8 +669,6 @@ export function findSuppressionAffectedTiles(
 
 /**
  * Applies a landmark assembly-ID suppression update and re-uploads affected tiles.
- *
- * Returns `true` when any tile changed and the map should repaint.
  */
 export function applySuppressedAssemblyIDsUpdate(
 	gl: WebGL2RenderingContext | null,
@@ -605,22 +676,27 @@ export function applySuppressedAssemblyIDsUpdate(
 	state: CompactSuppressionState,
 	materialTones: LookBuildingsConfig["materialTones"] | undefined,
 	ids: ReadonlySet<number>
-): boolean {
+): { readonly changed: boolean; readonly deltaBytes: number; readonly deltaBuildings: number } {
 	const affected = findSuppressionAffectedTiles(tiles, state.suppressedAssemblyIDs, ids)
 
-	if (!affected) return false
+	if (!affected) return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
 	state.suppressedAssemblyIDs = new Set(ids)
 
-	if (!gl || !affected.length) return false
-	reuploadRetainedCompactTiles(gl, affected, materialTones, state.suppressedAssemblyIDs, state.suppressedShapes)
+	if (!gl || !affected.length) return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
 
-	return true
+	const { deltaBytes, deltaBuildings } = reuploadRetainedCompactTiles(
+		gl,
+		affected,
+		materialTones,
+		state.suppressedAssemblyIDs,
+		state.suppressedShapes
+	)
+
+	return { changed: true, deltaBytes, deltaBuildings }
 }
 
 /**
  * Applies a spatial suppression update and re-uploads affected tiles.
- *
- * Returns `true` when any tile changed and the map should repaint.
  */
 export function applySuppressedShapesUpdate(
 	gl: WebGL2RenderingContext | null,
@@ -628,19 +704,26 @@ export function applySuppressedShapesUpdate(
 	state: CompactSuppressionState,
 	materialTones: LookBuildingsConfig["materialTones"] | undefined,
 	shapes: readonly SpatialSuppressionShape[]
-): boolean {
+): { readonly changed: boolean; readonly deltaBytes: number; readonly deltaBuildings: number } {
 	const nextKey = spatialSuppressionKey(shapes)
 
-	if (nextKey === state.shapesKey) return false
+	if (nextKey === state.shapesKey) return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
 	const previous = state.suppressedShapes
 	state.suppressedShapes = shapes
 	state.shapesKey = nextKey
 	const affected = gl ? findSpatialSuppressionAffectedTiles(tiles, previous, shapes) : []
 
-	if (!gl || !affected.length) return false
-	reuploadRetainedCompactTiles(gl, affected, materialTones, state.suppressedAssemblyIDs, shapes)
+	if (!gl || !affected.length) return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
 
-	return true
+	const { deltaBytes, deltaBuildings } = reuploadRetainedCompactTiles(
+		gl,
+		affected,
+		materialTones,
+		state.suppressedAssemblyIDs,
+		shapes
+	)
+
+	return { changed: true, deltaBytes, deltaBuildings }
 }
 
 /**

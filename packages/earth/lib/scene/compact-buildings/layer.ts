@@ -28,6 +28,7 @@ import {
 } from "../vector-buildings/pitch-labels.ts"
 import { selectSceneGPUBudgetBytes } from "../webgl.ts"
 import { decodeBuildingTile, TILE_EXTENT } from "./decode.ts"
+import { drawCompactRoofOutlinePass, drawCompactShadowPasses, drawCompactSolidPasses } from "./draw-passes.ts"
 import {
 	applyResolvedLookToCompactBuildings,
 	applySuppressedAssemblyIDsUpdate,
@@ -99,12 +100,10 @@ const TEXTURE_TOGGLE_MS = 280
  */
 const MATERIAL_MIX_BASE_WEIGHT = 0.12
 
-const SHADOW_STENCIL_BIT = 0x80
 const MATERIAL_REBUILD_DEBOUNCE_MS = 120
 const ROOF_OUTLINE_START_ZOOM = 13
 const ROOF_OUTLINE_FULL_ZOOM = 15
 const ROOF_OUTLINE_MAX_ALPHA = 0.88
-const ROOF_OUTLINE_RGB: readonly [number, number, number] = [181 / 255, 175 / 255, 164 / 255]
 
 /**
  * GPU memory budgets before off-screen tiles evict LRU.
@@ -483,7 +482,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			return
 		}
 
-		const { wallVAO, roofVAO, buffers, bytes } = uploadCompactBuildingTileBuffers(
+		const { wallVAO, recipeWallVAO, recipeWallBuffer, roofVAO, buffers, bytes } = uploadCompactBuildingTileBuffers(
 			gl,
 			programs,
 			this.#cornerBuffer,
@@ -499,9 +498,12 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			y,
 			key,
 			wallVAO,
+			recipeWallVAO,
+			recipeWallBuffer,
 			roofVAO,
 			buffers,
 			wallCount: decoded.wallCount,
+			recipeWallCount: decoded.recipeWallCount,
 			roofIndexCount: decoded.roofIndices.length,
 			bytes,
 			buildings: decoded.buildings,
@@ -541,6 +543,15 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 
 	#release(gl: WebGL2RenderingContext, tile: ResidentTile): void {
 		gl.deleteVertexArray(tile.wallVAO)
+
+		if (tile.recipeWallVAO) {
+			gl.deleteVertexArray(tile.recipeWallVAO)
+		}
+
+		if (tile.recipeWallBuffer) {
+			gl.deleteBuffer(tile.recipeWallBuffer)
+		}
+
 		gl.deleteVertexArray(tile.roofVAO)
 
 		for (const buffer of tile.buffers) {
@@ -659,7 +670,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 
 				if (!this.#gl) return
 
-				reuploadRetainedCompactTiles(
+				const { deltaBytes, deltaBuildings } = reuploadRetainedCompactTiles(
 					this.#gl,
 					this.#tiles.values(),
 					this.#look.materialTones,
@@ -667,6 +678,8 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 					this.#suppression.suppressedShapes
 				)
 
+				this.stats.gpuBytes += deltaBytes
+				this.stats.buildings += deltaBuildings
 				this.#map?.triggerRepaint()
 			}, MATERIAL_REBUILD_DEBOUNCE_MS)
 		}
@@ -685,9 +698,17 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	 * Updates 52-bit assembly IDs suppressed by loaded landmarks and re-uploads affected tiles.
 	 */
 	setSuppressedAssemblyIDs(ids: ReadonlySet<number>): void {
-		if (
-			applySuppressedAssemblyIDsUpdate(this.#gl, this.#tiles.values(), this.#suppression, this.#look.materialTones, ids)
-		) {
+		const update = applySuppressedAssemblyIDsUpdate(
+			this.#gl,
+			this.#tiles.values(),
+			this.#suppression,
+			this.#look.materialTones,
+			ids
+		)
+
+		if (update.changed) {
+			this.stats.gpuBytes += update.deltaBytes
+			this.stats.buildings += update.deltaBuildings
 			this.#map?.triggerRepaint()
 		}
 	}
@@ -703,9 +724,17 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	 * Updates whole-assembly spatial suppression shapes and re-uploads affected tiles.
 	 */
 	setSuppressedShapes(shapes: readonly SpatialSuppressionShape[]): void {
-		if (
-			applySuppressedShapesUpdate(this.#gl, this.#tiles.values(), this.#suppression, this.#look.materialTones, shapes)
-		) {
+		const update = applySuppressedShapesUpdate(
+			this.#gl,
+			this.#tiles.values(),
+			this.#suppression,
+			this.#look.materialTones,
+			shapes
+		)
+
+		if (update.changed) {
+			this.stats.gpuBytes += update.deltaBytes
+			this.stats.buildings += update.deltaBuildings
 			this.#map?.triggerRepaint()
 		}
 	}
@@ -730,61 +759,14 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		opaqueTiles: readonly PreparedTileDraw[],
 		fadeTiles: readonly PreparedTileDraw[]
 	): void {
-		// Batch passes by program so shader switches stay constant per frame regardless of tile count.
-		// Cull inward wall backfaces so touching party walls never z-fight across shared edges,
-		// and offset walls slightly back in depth so coplanar roof decks stay in front.
-		gl.enable(gl.CULL_FACE)
-		gl.cullFace(gl.BACK)
-		gl.frontFace(gl.CCW)
-		gl.enable(gl.POLYGON_OFFSET_FILL)
-		gl.polygonOffset(1, 1)
-
-		if (opaqueTiles.length) {
-			gl.useProgram(programs.wallOpaque.program)
-			this.#bindFrameUniforms(gl, programs.wallOpaque, frameUniforms)
-
-			for (const entry of opaqueTiles) {
-				this.#bindTileUniforms(gl, programs.wallOpaque, entry)
-				gl.bindVertexArray(entry.tile.wallVAO)
-				gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, entry.tile.wallCount)
-			}
-		}
-
-		if (fadeTiles.length) {
-			gl.useProgram(programs.wall.program)
-			this.#bindFrameUniforms(gl, programs.wall, frameUniforms)
-
-			for (const entry of fadeTiles) {
-				this.#bindTileUniforms(gl, programs.wall, entry)
-				gl.bindVertexArray(entry.tile.wallVAO)
-				gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, entry.tile.wallCount)
-			}
-		}
-
-		gl.disable(gl.POLYGON_OFFSET_FILL)
-		gl.disable(gl.CULL_FACE)
-
-		if (opaqueTiles.length) {
-			gl.useProgram(programs.roofOpaque.program)
-			this.#bindFrameUniforms(gl, programs.roofOpaque, frameUniforms)
-
-			for (const entry of opaqueTiles) {
-				this.#bindTileUniforms(gl, programs.roofOpaque, entry)
-				gl.bindVertexArray(entry.tile.roofVAO)
-				gl.drawElements(gl.TRIANGLES, entry.tile.roofIndexCount, gl.UNSIGNED_INT, 0)
-			}
-		}
-
-		if (fadeTiles.length) {
-			gl.useProgram(programs.roof.program)
-			this.#bindFrameUniforms(gl, programs.roof, frameUniforms)
-
-			for (const entry of fadeTiles) {
-				this.#bindTileUniforms(gl, programs.roof, entry)
-				gl.bindVertexArray(entry.tile.roofVAO)
-				gl.drawElements(gl.TRIANGLES, entry.tile.roofIndexCount, gl.UNSIGNED_INT, 0)
-			}
-		}
+		drawCompactSolidPasses(gl, programs, opaqueTiles, fadeTiles, {
+			bindFrameUniforms: (program) => {
+				this.#bindFrameUniforms(gl, program, frameUniforms)
+			},
+			bindTileUniforms: (program, entry) => {
+				this.#bindTileUniforms(gl, program, entry)
+			},
+		})
 	}
 
 	#drawRoofOutlinePass(
@@ -794,28 +776,14 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		tiles: readonly PreparedTileDraw[],
 		outlineAlpha: number
 	): void {
-		if (!tiles.length || outlineAlpha <= MIN_DRAW_OPACITY) return
-
-		gl.enable(gl.BLEND)
-		gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-		gl.depthMask(false)
-		gl.useProgram(programs.roofOutline.program)
-		this.#bindFrameUniforms(gl, programs.roofOutline, frameUniforms)
-
-		const colorLoc = programs.roofOutline.uniforms.get("u_outline_color") ?? null
-		const alphaLoc = programs.roofOutline.uniforms.get("u_outline_alpha") ?? null
-		gl.uniform3f(colorLoc, ROOF_OUTLINE_RGB[0], ROOF_OUTLINE_RGB[1], ROOF_OUTLINE_RGB[2])
-		gl.uniform1f(alphaLoc, outlineAlpha)
-
-		for (const entry of tiles) {
-			this.#bindTileUniforms(gl, programs.roofOutline, entry)
-			gl.bindVertexArray(entry.tile.wallVAO)
-			// Vertices 2 and 3 of the wall corner quad span the top edge (along = 0..1, height = 1).
-			gl.drawArraysInstanced(gl.LINES, 2, 2, entry.tile.wallCount)
-		}
-
-		gl.disable(gl.BLEND)
-		gl.depthMask(true)
+		drawCompactRoofOutlinePass(gl, programs, frameUniforms, tiles, outlineAlpha, {
+			bindFrameUniforms: (program) => {
+				this.#bindFrameUniforms(gl, program, frameUniforms)
+			},
+			bindTileUniforms: (program, entry) => {
+				this.#bindTileUniforms(gl, program, entry)
+			},
+		})
 	}
 
 	#drawShadowPasses(
@@ -824,40 +792,14 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		frameUniforms: CompactFrameUniforms,
 		shadowPassTiles: readonly PreparedTileDraw[]
 	): void {
-		// Cast directional ground shadows after solid buildings so buildings occlude shadows via depth.
-		// Stencil bit 7 prevents overlapping walls or neighboring buildings from double-darkening.
-		gl.enable(gl.BLEND)
-		gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-		gl.depthMask(false)
-		gl.enable(gl.STENCIL_TEST)
-		gl.stencilMask(SHADOW_STENCIL_BIT)
-		gl.clearStencil(0)
-		gl.clear(gl.STENCIL_BUFFER_BIT)
-		gl.stencilFunc(gl.NOTEQUAL, SHADOW_STENCIL_BIT, SHADOW_STENCIL_BIT)
-		gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
-
-		gl.useProgram(programs.wallShadow.program)
-		this.#bindFrameUniforms(gl, programs.wallShadow, frameUniforms)
-
-		for (const entry of shadowPassTiles) {
-			this.#bindTileUniforms(gl, programs.wallShadow, entry)
-			gl.bindVertexArray(entry.tile.wallVAO)
-			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, entry.tile.wallCount)
-		}
-
-		gl.useProgram(programs.roofShadow.program)
-		this.#bindFrameUniforms(gl, programs.roofShadow, frameUniforms)
-
-		for (const entry of shadowPassTiles) {
-			this.#bindTileUniforms(gl, programs.roofShadow, entry)
-			gl.bindVertexArray(entry.tile.roofVAO)
-			gl.drawElements(gl.TRIANGLES, entry.tile.roofIndexCount, gl.UNSIGNED_INT, 0)
-		}
-
-		gl.stencilMask(0xff)
-		gl.disable(gl.STENCIL_TEST)
-		gl.disable(gl.BLEND)
-		gl.depthMask(true)
+		drawCompactShadowPasses(gl, programs, shadowPassTiles, {
+			bindFrameUniforms: (program) => {
+				this.#bindFrameUniforms(gl, program, frameUniforms)
+			},
+			bindTileUniforms: (program, entry) => {
+				this.#bindTileUniforms(gl, program, entry)
+			},
+		})
 	}
 
 	render(gl: WebGL2RenderingContext | WebGLRenderingContext, args: CustomRenderMethodInput): void {
