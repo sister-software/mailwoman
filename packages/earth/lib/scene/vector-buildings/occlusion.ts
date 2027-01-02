@@ -12,6 +12,8 @@ import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
 import { smoothstep } from "@mailwoman/core/math/numeric"
 
+import { accordionBuildingHeightM } from "../accordion.ts"
+
 const COMMERCIAL_RGBS = GuideMapPalette.buildingCommercial.map(hexToLinearRGB)
 const DISTRICT_RGBS = GuideMapPalette.buildingDistricts.map(hexToLinearRGB)
 
@@ -121,11 +123,6 @@ const SIGHTLINE_MIN_T = 0.04
  */
 const SIGHTLINE_MAX_T = 0.9
 
-const FLAT_BASE_HEIGHT_METERS = 1.8
-const FLAT_LOG_SCALE = 0.12
-const FLAT_LOG_GAIN = 0.82
-const FLAT_MAX_HEIGHT_METERS = 6.2
-const GROUND_ELEVATION_EPSILON = 0.001
 const PITCH_FLAT_END_DEG = 8
 const PITCH_STAGE_ONE_END_DEG = 22
 const PITCH_FULL_DEG = 40
@@ -267,14 +264,7 @@ export function pitchLabelOpacity(zoom: number, pitchDegrees: number, startZoom:
  * WebGL2 building vertex shader, preserving `building_part` relief above its base at flat pitch.
  */
 function accordionBuildingHeight(zMeters: number, pitchExpand: number): number {
-	if (zMeters <= GROUND_ELEVATION_EPSILON) return 0
-
-	const flatAlt = Math.min(
-		FLAT_MAX_HEIGHT_METERS,
-		FLAT_BASE_HEIGHT_METERS + Math.log2(1 + zMeters * FLAT_LOG_SCALE) * FLAT_LOG_GAIN
-	)
-
-	return flatAlt + (zMeters - flatAlt) * pitchExpand
+	return accordionBuildingHeightM(zMeters, pitchExpand)
 }
 
 /**

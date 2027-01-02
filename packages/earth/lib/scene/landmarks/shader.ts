@@ -6,6 +6,7 @@
  * directional solar ramp, reciprocal horizon mist, and flat-pitch accordion transition.
  */
 
+import { ACCORDION_FLAT_GLSL } from "../accordion.ts"
 import { linkSceneProgram, type SceneProgram } from "../webgl.ts"
 
 const LANDMARK_UNIFORMS = [
@@ -48,9 +49,11 @@ out vec3 v_normal;
 out vec4 v_color;
 out vec3 v_local_m;
 
+${ACCORDION_FLAT_GLSL}
+
 float accordionHeight(float localZ) {
 	if (localZ <= 0.0) return localZ;
-	float flatZ = log2(1.0 + localZ * 0.45) * 1.15;
+	float flatZ = accordionFlatHeightM(localZ);
 	return mix(flatZ, localZ, u_pitch_expand) * u_height_scale;
 }
 

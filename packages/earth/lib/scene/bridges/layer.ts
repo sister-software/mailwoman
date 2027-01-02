@@ -238,6 +238,7 @@ export class CompactBridgesLayer implements CustomLayerInterface {
 	readonly #inFlight = new Set<string>()
 	readonly #mvp = new Float32Array(16)
 	#suppressedCorridors: readonly BridgeCorridorRing[] = []
+	#suppressedCorridorKey = ""
 	#look = createDefaultCompactBuildingLook()
 	#map: MapLibreMap | null = null
 	#gl: WebGL2RenderingContext | null = null
@@ -254,6 +255,13 @@ export class CompactBridgesLayer implements CustomLayerInterface {
 	}
 
 	setSuppressedCorridors(corridors: readonly BridgeCorridorRing[]): void {
+		const nextKey = corridors
+			.map((ring) => ring.map(([lon, lat]) => `${lon.toFixed(6)},${lat.toFixed(6)}`).join(";"))
+			.toSorted()
+			.join("|")
+
+		if (nextKey === this.#suppressedCorridorKey) return
+		this.#suppressedCorridorKey = nextKey
 		this.#suppressedCorridors = corridors
 
 		if (this.#gl) {

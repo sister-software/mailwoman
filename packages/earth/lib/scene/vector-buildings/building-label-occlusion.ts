@@ -8,6 +8,7 @@
 
 import { clamp } from "@mailwoman/core/math/numeric"
 
+import { accordionBuildingHeightM } from "../accordion.ts"
 import type { BuildingOcclusionPrism } from "./occlusion.ts"
 
 /**
@@ -36,11 +37,6 @@ const RAY_START_EPSILON = 0.002
  * Minimum vertical clearance in meters above `anchorZ` before a building occludes a point.
  */
 const OCCLUDER_HEIGHT_EPSILON_M = 0.25
-
-/**
- * Ground altitude threshold in meters below which building heights collapse to sea level.
- */
-const GROUND_ALTITUDE_EPSILON_M = 0.001
 
 /**
  * Minimum vertex count required for a closed polygon ring.
@@ -177,11 +173,7 @@ export const GROUND_ONLY_POI_KINDS = new Set([
  * pitch-accordion curve so rooftop anchors and occlusion tests match rendered roof height.
  */
 export function compactAccordionAltitude(rawAltM: number, pitchExpand: number, heightScale: number): number {
-	if (rawAltM <= GROUND_ALTITUDE_EPSILON_M) return 0
-
-	const flatAltM = 1.8 + Math.log2(1 + rawAltM * 0.12) * 0.72
-
-	return (flatAltM + (rawAltM - flatAltM) * pitchExpand) * heightScale
+	return accordionBuildingHeightM(rawAltM, pitchExpand, heightScale)
 }
 
 /**
