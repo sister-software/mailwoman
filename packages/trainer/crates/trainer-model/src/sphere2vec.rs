@@ -3,74 +3,32 @@
 
 //! Reusable multiscale spherical coordinate encoder (`Sphere2Vec`) for `trainer-model`.
 //!
-//! Mirrors `mtf_channels::sphere2vec` and `packages/neural/lib/channels/sphere2vec.ts` for raw
-//! `(lat_deg, lon_deg)` Fourier features and wraps them with a compact residual-free MLP
-//! (`Linear -> GELU -> LayerNorm -> Linear -> L2Norm`) for AddressBind and dark-matter coordinate heads.
+//! Reuses `mtf_channels::sphere2vec` for raw `(lat_deg, lon_deg)` Fourier features and wraps them
+//! with a compact residual-free MLP (`Linear -> GELU -> LayerNorm -> Linear -> L2Norm`) for
+//! AddressBind and dark-matter coordinate heads.
 
 use crate::init;
 use crate::layers::{LayerNorm, Linear};
 use crate::store::Store;
+pub use mtf_channels::sphere2vec::{
+	encode_sphere2vec, encode_sphere2vec_full, encode_sphere2vec_postcode, lat_lon_to_unit_sphere, EARTH_RADIUS_M,
+	SPHERE2VEC_FULL_SCALES_M, SPHERE2VEC_POSTCODE_SCALES_M,
+};
 use serde::{Deserialize, Serialize};
 use tch::{Kind, Tensor};
 
-/// Mean Earth radius in meters (IUGG / WGS84 volumetric mean radius).
-pub const EARTH_RADIUS_M: f64 = 6_371_008.8;
-
-/// Street-to-continental length scales in meters (`SPHERE2VEC_FULL_DIM = 45`).
-pub const SPHERE2VEC_FULL_SCALES_M: [f64; 7] = [10.0, 50.0, 250.0, 1_000.0, 10_000.0, 100_000.0, 1_000_000.0];
-
 /// Output width of raw full-scale Sphere2Vec Fourier features: `3 + 7 * 6 = 45`.
-pub const SPHERE2VEC_FULL_DIM: i64 = 3 + (SPHERE2VEC_FULL_SCALES_M.len() as i64) * 6;
-
-/// Coarse-to-regional length scales in meters (`SPHERE2VEC_POSTCODE_DIM = 27`).
-pub const SPHERE2VEC_POSTCODE_SCALES_M: [f64; 4] = [1_000.0, 10_000.0, 100_000.0, 1_000_000.0];
+pub const SPHERE2VEC_FULL_DIM: i64 = mtf_channels::sphere2vec::SPHERE2VEC_FULL_DIM as i64;
 
 /// Output width of postcode-anchor Sphere2Vec Fourier features: `3 + 4 * 6 = 27`.
-pub const SPHERE2VEC_POSTCODE_DIM: i64 = 3 + (SPHERE2VEC_POSTCODE_SCALES_M.len() as i64) * 6;
-
-/// Converts WGS84 `(lat_deg, lon_deg)` into unit-sphere Cartesian `(x, y, z)` in `f64`.
-pub fn lat_lon_to_unit_sphere(lat_deg: f64, lon_deg: f64) -> [f64; 3] {
-	let clamped_lat = lat_deg.clamp(-90.0, 90.0);
-	if clamped_lat == 90.0 {
-		return [0.0, 0.0, 1.0];
-	}
-	if clamped_lat == -90.0 {
-		return [0.0, 0.0, -1.0];
-	}
-	let phi = clamped_lat.to_radians();
-	let lambda = lon_deg.to_radians();
-	let cos_phi = phi.cos();
-	[cos_phi * lambda.cos(), cos_phi * lambda.sin(), phi.sin()]
-}
-
-/// Encodes `(lat_deg, lon_deg)` into deterministic Sphere2Vec Fourier features in `f64 -> f32`.
-pub fn encode_sphere2vec(lat_deg: f64, lon_deg: f64, scales_m: &[f64]) -> Vec<f32> {
-	let [x, y, z] = lat_lon_to_unit_sphere(lat_deg, lon_deg);
-	let mut out = Vec::with_capacity(3 + scales_m.len() * 6);
-	out.push(x as f32);
-	out.push(y as f32);
-	out.push(z as f32);
-	for &scale_m in scales_m {
-		let omega = std::f64::consts::PI * EARTH_RADIUS_M / scale_m;
-		let ax = omega * x;
-		let ay = omega * y;
-		let az = omega * z;
-		out.push(ax.sin() as f32);
-		out.push(ax.cos() as f32);
-		out.push(ay.sin() as f32);
-		out.push(ay.cos() as f32);
-		out.push(az.sin() as f32);
-		out.push(az.cos() as f32);
-	}
-	out
-}
+pub const SPHERE2VEC_POSTCODE_DIM: i64 = mtf_channels::sphere2vec::SPHERE2VEC_POSTCODE_DIM as i64;
 
 /// Encodes a batch of `(lat_deg, lon_deg)` pairs into a `(N, SPHERE2VEC_FULL_DIM)` `f32` tensor on `device`.
 pub fn encode_sphere2vec_batch(coords: &[(f64, f64)], device: tch::Device) -> Tensor {
 	let n = coords.len() as i64;
-	let mut flat = Vec::with_capacity(coords.len() * (SPHERE2VEC_FULL_DIM as usize));
+	let mut flat = Vec::with_capacity(coords.len() * mtf_channels::sphere2vec::SPHERE2VEC_FULL_DIM);
 	for &(lat, lon) in coords {
-		flat.extend(encode_sphere2vec(lat, lon, &SPHERE2VEC_FULL_SCALES_M));
+		flat.extend(encode_sphere2vec_full(lat, lon));
 	}
 	Tensor::from_slice(&flat)
 		.view([n, SPHERE2VEC_FULL_DIM])

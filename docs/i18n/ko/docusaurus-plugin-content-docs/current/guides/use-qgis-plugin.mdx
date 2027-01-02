@@ -63,12 +63,12 @@ npm install -g mailwoman
 
 **Processing Toolbox -> Mailwoman -> Addresses**를 열거나 **Plugins -> Mailwoman**에서 원하는 대화 상자를 실행하세요. 네 가지 알고리즘 모두 동시 keep-alive HTTP 요청과 인메모리 LRU 중복 제거 캐시를 사용해 피처를 제한된 청크 단위로 스트리밍 처리합니다:
 
-| 알고리즘                              | 엔드포인트          | 출력 지오메트리 및 추가되는 주요 열                                                                                                                                                                                                        |
-| ------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Geocode addresses**                 | `POST /batch`       | WGS 84 (`EPSG:4326`) 포인트. `mw_status`, `mw_lat`, `mw_lon`, 파싱된 구성 요소, `mw_resolution_tier`, `mw_epistemic_status`, `mw_source`, `mw_credit`, `mw_error` 추가.                                                                    |
-| **Parse addresses into components**   | `POST /parse/batch` | 입력 지오메트리와 CRS 유지. `mw_house_number`, `mw_street`, `mw_unit`, `mw_locality`, `mw_region`, `mw_postcode`, `mw_country`, `mw_other`, `mw_error` 추가.                                                                               |
-| **Reverse geocode points**            | `GET /reverse`      | 전송 시 모든 포인트 CRS를 WGS 84로 변환하고 출력 CRS는 유지. `mw_wof_id`, `mw_place_name`, `mw_placetype`, `mw_neighbourhood`, `mw_locality`, `mw_county`, `mw_region`, `mw_country`, `mw_containment`, `mw_distance_km`, `mw_error` 추가. |
-| **Format and canonicalize addresses** | `POST /format`      | 입력 지오메트리와 CRS 유지. `mw_*` 열을 자동 매칭하고 `mw_formatted`, `mw_canonical_key`, `mw_error` 기록.                                                                                                                                 |
+| 알고리즘                            | 엔드포인트          | 출력 지오메트리 및 추가되는 주요 열                                                                                                                                                                                                        |
+| ----------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Geocode addresses**               | `POST /batch`       | WGS 84 (`EPSG:4326`) 포인트. `mw_status`, `mw_lat`, `mw_lon`, 파싱된 구성 요소, `mw_resolution_tier`, `mw_epistemic_status`, `mw_source`, `mw_credit`, `mw_error` 추가.                                                                    |
+| **Parse addresses into components** | `POST /parse/batch` | 입력 지오메트리와 CRS 유지. `mw_house_number`, `mw_street`, `mw_unit`, `mw_locality`, `mw_region`, `mw_postcode`, `mw_country`, `mw_other`, `mw_error` 추가.                                                                               |
+| **Reverse geocode points**          | `GET /reverse`      | 전송 시 모든 포인트 CRS를 WGS 84로 변환하고 출력 CRS는 유지. `mw_wof_id`, `mw_place_name`, `mw_placetype`, `mw_neighbourhood`, `mw_locality`, `mw_county`, `mw_region`, `mw_country`, `mw_containment`, `mw_distance_km`, `mw_error` 추가. |
+| **Format addresses**                | `POST /format`      | 입력 지오메트리와 CRS 유지. `mw_*` 열을 자동 매칭하고 `mw_formatted`, `mw_error` 기록.                                                                                                                                                     |
 
 QA와 Model Designer 워크플로를 돕는 두 가지 고급 옵션도 제공됩니다:
 

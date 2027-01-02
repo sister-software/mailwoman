@@ -6,15 +6,12 @@
 //! The address-system registry is `address_systems.json`, which `mailwoman dev generate address-systems` writes from
 //! @mailwoman/codex's layouts. A row written in Latin script reads its country's `latin` system when the country has
 //! one, and every other row its `local` system. A row is Latin when it holds a letter and every letter's Unicode name
-//! starts with `LATIN` or `FULLWIDTH LATIN`, which `latin_letters.rs` lists. That table was written by running
-//! `unicodedata` over every code point under CPython 3.12.3 (Unicode 15.0.0), the interpreter whose
-//! `address_systems.is_latin_text` the trainer reproduces: keep each code point whose `unicodedata.category` starts
-//! with `L` and whose `unicodedata.name(ch, "")` starts with one of the two prefixes, and merge consecutive ones into
-//! inclusive ranges.
+//! starts with `LATIN` or `FULLWIDTH LATIN`, provided by `mtf_channels::python_text::is_latin_text` (generated from
+//! CPython 3.12.3 / Unicode 15.0.0 to match `address_systems.is_latin_text`).
 
-use crate::latin_letters::LATIN_LETTERS;
 use crate::{fail, Result};
 use mtf_channels::python_text;
+pub use mtf_channels::python_text::is_latin_text;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::path::Path;
@@ -43,33 +40,6 @@ struct Registry {
 pub struct AddressSystems {
 	count: i64,
 	members: HashMap<(String, String), i64>,
-}
-
-fn is_latin_letter(c: char) -> bool {
-	let cp = c as u32;
-	LATIN_LETTERS
-		.binary_search_by(|&(lo, hi)| {
-			if hi < cp {
-				std::cmp::Ordering::Less
-			} else if lo > cp {
-				std::cmp::Ordering::Greater
-			} else {
-				std::cmp::Ordering::Equal
-			}
-		})
-		.is_ok()
-}
-
-/// `is_latin_text`: a letter is present and every letter is Latin.
-pub fn is_latin_text(text: &str) -> bool {
-	let mut any = false;
-	for c in text.chars().filter(|&c| python_text::is_alpha(c)) {
-		if !is_latin_letter(c) {
-			return false;
-		}
-		any = true;
-	}
-	any
 }
 
 /// `country.strip().upper()`.

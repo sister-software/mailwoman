@@ -63,12 +63,12 @@ npm install -g mailwoman
 
 **Processing Toolbox → Mailwoman → Addresses** を開きます（または **Plugins → Mailwoman** から各ダイアログを起動します）。4 つのアルゴリズムはいずれも、並列の keep-alive HTTP リクエストとインメモリ LRU 重複排除キャッシュを用いて、フィーチャを上限付きチャンク単位でストリーミング処理します。
 
-| アルゴリズム                          | エンドポイント      | 出力ジオメトリと追加される主な列                                                                                                                                                                                                                           |
-| ------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Geocode addresses**                 | `POST /batch`       | WGS 84（`EPSG:4326`）ポイント。`mw_status`、`mw_lat`、`mw_lon`、パース済みコンポーネント、`mw_resolution_tier`、`mw_epistemic_status`、`mw_source`、`mw_credit`、`mw_error` を追加します。                                                                 |
-| **Parse addresses into components**   | `POST /parse/batch` | 入力ジオメトリと CRS を保持します。`mw_house_number`、`mw_street`、`mw_unit`、`mw_locality`、`mw_region`、`mw_postcode`、`mw_country`、`mw_other`、`mw_error` を追加します。                                                                               |
-| **Reverse geocode points**            | `GET /reverse`      | 通信時に任意の点 CRS を WGS 84 に変換しつつ、出力 CRS は保持します。`mw_wof_id`、`mw_place_name`、`mw_placetype`、`mw_neighbourhood`、`mw_locality`、`mw_county`、`mw_region`、`mw_country`、`mw_containment`、`mw_distance_km`、`mw_error` を追加します。 |
-| **Format and canonicalize addresses** | `POST /format`      | 入力ジオメトリと CRS を保持します。`mw_*` 列を自動一致させ、`mw_formatted`、`mw_canonical_key`、`mw_error` を書き込みます。                                                                                                                                |
+| アルゴリズム                        | エンドポイント      | 出力ジオメトリと追加される主な列                                                                                                                                                                                                                           |
+| ----------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Geocode addresses**               | `POST /batch`       | WGS 84（`EPSG:4326`）ポイント。`mw_status`、`mw_lat`、`mw_lon`、パース済みコンポーネント、`mw_resolution_tier`、`mw_epistemic_status`、`mw_source`、`mw_credit`、`mw_error` を追加します。                                                                 |
+| **Parse addresses into components** | `POST /parse/batch` | 入力ジオメトリと CRS を保持します。`mw_house_number`、`mw_street`、`mw_unit`、`mw_locality`、`mw_region`、`mw_postcode`、`mw_country`、`mw_other`、`mw_error` を追加します。                                                                               |
+| **Reverse geocode points**          | `GET /reverse`      | 通信時に任意の点 CRS を WGS 84 に変換しつつ、出力 CRS は保持します。`mw_wof_id`、`mw_place_name`、`mw_placetype`、`mw_neighbourhood`、`mw_locality`、`mw_county`、`mw_region`、`mw_country`、`mw_containment`、`mw_distance_km`、`mw_error` を追加します。 |
+| **Format addresses**                | `POST /format`      | 入力ジオメトリと CRS を保持します。`mw_*` 列を自動一致させ、`mw_formatted`、`mw_error` を書き込みます。                                                                                                                                                    |
 
 QA やモデルデザイナー（Model Designer）のワークフローに役立つ高度なオプションも 2 つ用意されています。
 

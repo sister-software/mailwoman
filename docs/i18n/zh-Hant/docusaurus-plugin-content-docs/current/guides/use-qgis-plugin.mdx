@@ -63,12 +63,12 @@ npm install -g mailwoman
 
 開啟 **Processing Toolbox -> Mailwoman -> Addresses**（或從 **Plugins -> Mailwoman** 開啟任一對話方塊）。全部四項演算法皆以有界區塊串流處理圖徵，並搭配並行 keep-alive HTTP 請求與記憶體內 LRU 去重快取：
 
-| 演算法                                | 端點                | 輸出幾何與主要附加欄位                                                                                                                                                                                                               |
-| ------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Geocode addresses**                 | `POST /batch`       | WGS 84（`EPSG:4326`）點位。附加 `mw_status`、`mw_lat`、`mw_lon`、解析出的元件、`mw_resolution_tier`、`mw_epistemic_status`、`mw_source`、`mw_credit` 與 `mw_error`。                                                                 |
-| **Parse addresses into components**   | `POST /parse/batch` | 保留原始輸入幾何與 CRS。附加 `mw_house_number`、`mw_street`、`mw_unit`、`mw_locality`、`mw_region`、`mw_postcode`、`mw_country`、`mw_other` 與 `mw_error`。                                                                          |
-| **Reverse geocode points**            | `GET /reverse`      | 傳輸時將任意點位 CRS 轉換為 WGS 84，並保留輸出 CRS。附加 `mw_wof_id`、`mw_place_name`、`mw_placetype`、`mw_neighbourhood`、`mw_locality`、`mw_county`、`mw_region`、`mw_country`、`mw_containment`、`mw_distance_km` 與 `mw_error`。 |
-| **Format and canonicalize addresses** | `POST /format`      | 保留原始輸入幾何與 CRS。自動比對 `mw_*` 欄位，並寫入 `mw_formatted`、`mw_canonical_key` 與 `mw_error`。                                                                                                                              |
+| 演算法                              | 端點                | 輸出幾何與主要附加欄位                                                                                                                                                                                                               |
+| ----------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Geocode addresses**               | `POST /batch`       | WGS 84（`EPSG:4326`）點位。附加 `mw_status`、`mw_lat`、`mw_lon`、解析出的元件、`mw_resolution_tier`、`mw_epistemic_status`、`mw_source`、`mw_credit` 與 `mw_error`。                                                                 |
+| **Parse addresses into components** | `POST /parse/batch` | 保留原始輸入幾何與 CRS。附加 `mw_house_number`、`mw_street`、`mw_unit`、`mw_locality`、`mw_region`、`mw_postcode`、`mw_country`、`mw_other` 與 `mw_error`。                                                                          |
+| **Reverse geocode points**          | `GET /reverse`      | 傳輸時將任意點位 CRS 轉換為 WGS 84，並保留輸出 CRS。附加 `mw_wof_id`、`mw_place_name`、`mw_placetype`、`mw_neighbourhood`、`mw_locality`、`mw_county`、`mw_region`、`mw_country`、`mw_containment`、`mw_distance_km` 與 `mw_error`。 |
+| **Format addresses**                | `POST /format`      | 保留原始輸入幾何與 CRS。自動比對 `mw_*` 欄位，並寫入 `mw_formatted` 與 `mw_error`。                                                                                                                                                  |
 
 另有兩項進階選項可支援品質稽核（QA）與模型設計器（Model Designer）工作流程：
 
