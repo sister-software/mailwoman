@@ -42,6 +42,9 @@ fn component_tags_and_admin_hierarchy_match_label_schema() {
     ];
     for name in expected_admin {
         let tag = ComponentTag::from_str(name).expect("valid admin tag");
-        assert!(tag.is_admin_hierarchy(), "{name} should be an admin hierarchy rung");
+        assert!(
+            tag.is_admin_hierarchy(),
+            "{name} should be an admin hierarchy rung"
+        );
     }
 }

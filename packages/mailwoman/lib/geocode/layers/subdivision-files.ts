@@ -53,6 +53,8 @@ async function assertSubdivisionLayerAccepted(path: string): Promise<void> {
 	assertLayerObligationsAccepted(read.manifest, path, refuse)
 }
 
+const CATALOG_ARTIFACT_DIR_PATTERN = /^[0-9a-f]{64}$/u
+
 const SUBDIVISION_FILENAME_PATTERNS: Record<DatabaseFamily, RegExp> = {
 	"address-points": /^address-points-([a-z]{2})-([a-z0-9]+)(?:-.+)?\.db$/u,
 	interpolation: /^interpolation-([a-z]{2})-([a-z0-9]+)(?:-.+)?\.db$/u,
@@ -205,7 +207,9 @@ async function locateManifestInterpolationPaths(dataRoot: string): Promise<Map<s
 
 	if (await isDirectory(interpolationRoot)) {
 		const versioned = await sortedGlob(interpolationRoot, "*/*/manifest.json")
-		const direct = await sortedGlob(interpolationRoot, "*/manifest.json")
+		const direct = (await sortedGlob(interpolationRoot, "*/manifest.json")).filter(
+			(manifestPath) => !CATALOG_ARTIFACT_DIR_PATTERN.test(basename(dirname(manifestPath)))
+		)
 
 		for (const manifestPath of [...versioned.toReversed(), ...direct]) {
 			const rawManifest = await tryReadLocalJSONFile<unknown>(manifestPath)
