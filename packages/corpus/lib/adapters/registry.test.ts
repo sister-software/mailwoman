@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { AddressRole } from "@mailwoman/source-register/types"
 import { describe, expect, it } from "vitest"
 
 import { InMemoryAdapterRegistry } from "#adapters/registry"
-import { AddressRole, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 function fixtureRow(overrides: Partial<CanonicalRow> = {}): CanonicalRow {
 	return {

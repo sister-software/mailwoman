@@ -23,19 +23,13 @@ import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import { acceptPostcode, statesPostcodeSyntax } from "@mailwoman/postcode/country-formats"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { OSM_LICENSE } from "@mailwoman/source-register/sources/osm"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { TextSpliterator } from "spliterator"
 
 import { stableSourceID } from "#adapters/source-id"
 import { SourceRegister } from "#registers"
 import { formatCorpusRow } from "#surfaces/corpus-row"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	countDropped,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits.

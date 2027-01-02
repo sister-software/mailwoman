@@ -16,10 +16,11 @@
  * `create and Reproduce one or more Derivative Works` (`data/licenses/au-acnc-cc-by-3.0-au.md`).
  */
 
+import { AddressRole } from "@mailwoman/source-register/types"
+
 import { SourceRegister } from "#registers"
 import { auACNCRegisterSource, readACNCCharities } from "#sdk/au/evaluation/acnc-register"
 import { createEvaluationCorpusAdapter } from "#sdk/evaluation/corpus-adapter"
-import { AddressRole } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits, and the evaluation source's id.

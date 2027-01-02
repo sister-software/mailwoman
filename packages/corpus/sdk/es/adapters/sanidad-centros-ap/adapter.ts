@@ -15,10 +15,11 @@
  * and the date of its last update (`data/licenses/es-sanidad-aviso-legal.md`).
  */
 
+import { AddressRole } from "@mailwoman/source-register/types"
+
 import { SourceRegister } from "#registers"
 import { esSanidadCentrosAPSource, readSanidadCentres } from "#sdk/es/evaluation/sanidad-centros-ap"
 import { createEvaluationCorpusAdapter } from "#sdk/evaluation/corpus-adapter"
-import { AddressRole } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits, and the evaluation source's id.

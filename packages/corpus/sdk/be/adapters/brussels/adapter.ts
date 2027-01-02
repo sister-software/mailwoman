@@ -137,6 +137,7 @@
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { streamMarkupElements } from "@mailwoman/transport/html/elements"
 
 import { UnsupportedCountryError } from "#adapters/errors"
@@ -155,7 +156,7 @@ import {
 } from "#sdk/inspire/address"
 import { inspireGMLChunks } from "#sdk/inspire/archive"
 import { InspireArchiveError } from "#sdk/inspire/errors"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

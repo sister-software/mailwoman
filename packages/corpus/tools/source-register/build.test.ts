@@ -12,10 +12,10 @@
  */
 
 import type { AddressSourceRecord } from "@mailwoman/source-register"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { describe, expect, it } from "vitest"
 
 import { applySourceResolutions, readUnresolvedColumn, resolveRecordedDecisions } from "#tools/source-register/build"
-import { AddressRole } from "#types"
 
 describe("readUnresolvedColumn", () => {
 	it("reads a declared placeholder as unresolved, whatever its case", () => {

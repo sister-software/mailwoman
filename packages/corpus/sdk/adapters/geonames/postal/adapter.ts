@@ -8,10 +8,11 @@
 
 import { componentsPresentIn } from "@mailwoman/codex/address/format"
 import { readUnquotedTSV } from "@mailwoman/platform-node/fs/delimited"
+import { AddressRole } from "@mailwoman/source-register/types"
 
 import { stableSourceID } from "#adapters/source-id"
 import { SourceRegister } from "#registers"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * The source ID on rows from this adapter.

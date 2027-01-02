@@ -43,6 +43,7 @@ import { mulberry32 } from "@mailwoman/core/math/random"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { createCodePointParseStats, PQI_NO_COORDINATE, readCodePointCSV } from "@mailwoman/spatial/gb/codepoint"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
@@ -59,7 +60,7 @@ import {
 } from "#sdk/gb/os-open/open/names"
 import { createOpenRoadsReadStats, readOpenRoadsLinks } from "#sdk/gb/os-open/open/roads"
 import { tieredNumber, type TieredNumberBand } from "#synthesizers/utils"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

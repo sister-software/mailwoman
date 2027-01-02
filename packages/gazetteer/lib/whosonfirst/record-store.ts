@@ -24,6 +24,7 @@ import { makeDirectories } from "@mailwoman/platform-node/fs/writers"
 import { git, gitHead } from "@mailwoman/platform-node/repo/git"
 import { parseJSONStrict, stringifyJSON, tryParsingJSON } from "@mailwoman/sdk/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyWALPragmas } from "@mailwoman/sqlite/pragmas"
 import type { Kysely } from "kysely"
 import { basename, dirname, PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
 import { AsyncSequence } from "spliterator"
@@ -308,9 +309,7 @@ export async function refreshWOFRecordStore(
 	// Two processes can refresh one store at once: the two WOF adapters of a parallel
 	// corpus build, or the admin build beside one.
 	// A writer waits for the other's repository transaction to finish.
-	db.exec(`PRAGMA busy_timeout = ${REFRESH_BUSY_TIMEOUT_MS}`)
-	db.exec("PRAGMA journal_mode = WAL")
-	db.exec("PRAGMA synchronous = NORMAL")
+	applyWALPragmas(db, { busyTimeoutMs: REFRESH_BUSY_TIMEOUT_MS, synchronous: "NORMAL" })
 	await createWOFRecordStoreTables(db)
 
 	const repos = await wofRepositories(dataDir)

@@ -35,6 +35,7 @@ import { readLocalBuffer } from "@mailwoman/platform-node/fs/readers"
 import { decodeBytes } from "@mailwoman/platform-node/fs/streams"
 import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { resolvePath } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 
@@ -43,14 +44,7 @@ import { stableSourceIDFromParts } from "#adapters/source-id"
 import { SourceRegister } from "#registers"
 import { present } from "#sdk/adapters/present"
 import { formatCorpusRow } from "#surfaces/corpus-row"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	countDropped,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits.

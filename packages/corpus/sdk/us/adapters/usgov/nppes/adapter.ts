@@ -9,6 +9,7 @@ import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { isTruthy } from "@mailwoman/core/values/objects"
 import { formatPersonName } from "@mailwoman/record/name"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { AddressRole } from "@mailwoman/source-register/types"
 import type { PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 
@@ -19,7 +20,7 @@ import { withConventionStreet } from "#sdk/adapters/street/convention"
 import { lookupStateAbbreviation } from "#sdk/us/fips-state"
 import { splitUSStreetLine, extractUnitFragment } from "#sdk/us/street-unit"
 import { streetIndexOpener } from "#street-index/reader"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * The adapter stamps this id on every emitted row.

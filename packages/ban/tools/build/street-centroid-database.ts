@@ -52,6 +52,7 @@ import {
 import { tryParsingJSON, prettyJSON } from "@mailwoman/sdk/values/json"
 import { isoSeconds } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { basename, dirname, resolvePath } from "path-ts"
 
@@ -179,7 +180,7 @@ async function main(): Promise<void> {
 
 	{
 		using kdb = new DatabaseClient<StreetCentroidDatabase & layerschemadatabase>(tmp)
-		kdb.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-1000000;")
+		applyBulkWritePragmas(kdb, { pageSize: 8192, cacheSize: -1_000_000 })
 
 		await createStreetCentroidTable(kdb)
 

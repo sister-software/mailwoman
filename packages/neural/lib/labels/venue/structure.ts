@@ -58,29 +58,6 @@ export const VENUE_STRUCTURE_DESIGNATORS: readonly string[] = [
 ]
 
 /**
- * Positional modifiers that precede a venue-interior designator: a bounded structural
- * category (compass points, vertical position, centrality) rather than a dictionary of names,
- * with the compass terms matching `@mailwoman/codex`'s `CA_DIRECTIONALS`.
- *
- * Abbreviations are deliberately excluded: a bare capital letter beside a designator is
- * the identifier shape the designator+identifier rule already owns ("Wing B").
- */
-export const VENUE_STRUCTURE_MODIFIERS: readonly string[] = [
-	"north",
-	"south",
-	"east",
-	"west",
-	"upper",
-	"lower",
-	"main",
-	"central",
-	"inner",
-	"outer",
-	"front",
-	"rear",
-]
-
-/**
  * Venue-interior designators that are also a street-type word written after a street's name,
  * in lowercase and joined to it without a separator: the Norwegian `gate` of `Friggs gate 6`.
  *
@@ -104,8 +81,8 @@ export const AIRPORT_CONTEXT_TERMS: readonly string[] = [
 ]
 
 /**
- * Venue-interior designators that may be preceded by a {@link VENUE_STRUCTURE_MODIFIERS}
- * term: a subset of {@link VENUE_STRUCTURE_DESIGNATORS} that excludes `gate`
+ * Venue-interior designators that may be preceded by a modifier from `@mailwoman/codex/labels/venue-modifiers`:
+ * a subset of {@link VENUE_STRUCTURE_DESIGNATORS} that excludes `gate`
  * and `building`, which form ordinary street names in the modifier+designator shape
  * ("Building Society Place", and the compass-plus-`gate` names).
  *

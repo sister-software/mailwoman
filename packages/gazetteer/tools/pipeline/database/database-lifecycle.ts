@@ -6,6 +6,7 @@ import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { removePath } from "@mailwoman/platform-node/fs/writers"
 import { tryParsingJSON } from "@mailwoman/sdk/values/json"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyWALPragmas } from "@mailwoman/sqlite/pragmas"
 import { assertDatabaseIntegrity } from "@mailwoman/sqlite/sealed/db"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
@@ -15,14 +16,13 @@ import { buildFTS, type BuildFTSResult } from "#tools/pipeline/database/fts"
  * The staging-database pragma block the ingest-then-`vacuum into` builders open with.
  */
 export function applyStagingPragmas<DB>(db: DatabaseClient<DB>): void {
-	db.exec(`
-			PRAGMA page_size = 8192;
-			PRAGMA journal_mode = WAL;
-			PRAGMA synchronous = NORMAL;
-			PRAGMA busy_timeout = 30000;
-			PRAGMA temp_store = MEMORY;
-			PRAGMA cache_size = -200000;
-		`)
+	applyWALPragmas(db, {
+		pageSize: 8192,
+		synchronous: "NORMAL",
+		busyTimeoutMs: 30_000,
+		memoryTempStore: true,
+		cacheSize: -200_000,
+	})
 }
 
 /**

@@ -35,6 +35,7 @@ import { foldToken } from "@mailwoman/codex/names/normalize"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
@@ -42,14 +43,7 @@ import { UnsupportedCountryError } from "#adapters/errors"
 import { stableSourceIDFromParts } from "#adapters/source-id"
 import { SourceRegister } from "#registers"
 import { presentCollapsed as present } from "#sdk/adapters/present"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	countDropped,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits.

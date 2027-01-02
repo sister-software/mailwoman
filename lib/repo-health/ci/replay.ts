@@ -17,7 +17,7 @@
  */
 
 import { stripANSI } from "@mailwoman/core/strings/terminal"
-import { git, trackedFiles } from "@mailwoman/platform-node/repo/git"
+import { git, gitHead, trackedFiles } from "@mailwoman/platform-node/repo/git"
 import { runFile } from "@mailwoman/platform-node/scripting/process"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
 import { TextSpliterator } from "spliterator"
@@ -262,7 +262,7 @@ export async function replayCIScope(root: string, options: CIReplayOptions): Pro
 	}
 
 	return {
-		checkout: (await git(["rev-parse", "HEAD"], root)).trim(),
+		checkout: await gitHead(root),
 		ref: options.ref,
 		commits,
 		failures,

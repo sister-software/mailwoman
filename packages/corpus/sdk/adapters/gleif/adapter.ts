@@ -131,6 +131,7 @@ import { formatAddressRow, scriptOfComponents } from "@mailwoman/codex/address/f
 import { type AddressScript, layoutForCountry } from "@mailwoman/codex/address/layouts"
 import { isAlpha2CodeShape, matchSubdivisionIn } from "@mailwoman/codex/country"
 import { readZipEntry } from "@mailwoman/platform-node/fs/zip"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
@@ -148,14 +149,7 @@ import { joinRepetitionIndex, withoutRepetitionIndex } from "#sdk/adapters/stree
 import { isPlaceholderValue } from "#sdk/it/adapters/anac/adapter"
 import { streetIndexOpener } from "#street-index/reader"
 import { formatCorpusRow } from "#surfaces/corpus-row"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	countDropped,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits.

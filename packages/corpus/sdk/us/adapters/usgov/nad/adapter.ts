@@ -9,13 +9,14 @@ import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { namesUSCounty } from "@mailwoman/codex/us/county"
 import { US_STATE_ABBREVIATIONS } from "@mailwoman/codex/us/state"
 import { isTruthy } from "@mailwoman/core/values/objects"
+import { AddressRole } from "@mailwoman/source-register/types"
 import type { PathBuilderLike } from "path-ts"
 
 import { rawTextDiscriminator } from "#adapters/record-id"
 import { countParquetRows } from "#parquet/readers"
 import { openParquetRowStream } from "#parquet/streams"
 import { SourceRegister } from "#registers"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 import { USGOV_NAD_ADAPTER_ID } from "#us/adapters/usgov/nad/address-key"
 
 /**

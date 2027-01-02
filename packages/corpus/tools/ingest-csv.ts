@@ -30,6 +30,7 @@ import { tryStat, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { makeDirectories, writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import type { SQLInputValue } from "@mailwoman/sqlite/client"
 import type { Database } from "@mailwoman/sqlite/database-schema"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { basename, dirname, extname, PathBuilder } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 
@@ -211,8 +212,7 @@ async function runIngest(opts: IngestOptions): Promise<void> {
 
 	// Empty schema type is intentional: table shape is runtime-generated.
 	using db = new DatabaseClient<Database>(opts.outputPath)
-	db.exec("PRAGMA journal_mode = OFF") // faster for bulk import
-	db.exec("PRAGMA synchronous = OFF")
+	applyBulkWritePragmas(db) // faster for bulk import
 
 	db.exec(createTableSQL)
 

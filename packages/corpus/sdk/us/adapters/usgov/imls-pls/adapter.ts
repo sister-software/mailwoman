@@ -18,6 +18,7 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { CSVSpliterator } from "spliterator"
 
 import { rawTextDiscriminator } from "#adapters/record-id"
@@ -28,7 +29,7 @@ import { withConventionStreet } from "#sdk/adapters/street/convention"
 import { lookupStateAbbreviation } from "#sdk/us/fips-state"
 import { splitUSStreetLine } from "#sdk/us/street-unit"
 import { streetIndexOpener } from "#street-index/reader"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

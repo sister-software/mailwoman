@@ -209,24 +209,6 @@ export const SHIPPED_DESIGNATOR_SEED: ReadonlyArray<{
 ]
 
 /**
- * The shipped positional modifiers, re-declared from `neural/venue/structure.ts`'s `VENUE_STRUCTURE_MODIFIERS`.
- */
-export const SHIPPED_MODIFIER_SEED: readonly string[] = [
-	"central",
-	"east",
-	"front",
-	"inner",
-	"lower",
-	"main",
-	"north",
-	"outer",
-	"rear",
-	"south",
-	"upper",
-	"west",
-]
-
-/**
  * Designators the lexicon adds beyond what ships, each with the source that attests it.
  *
  * None is `modifierEligible` because that claim requires a confound board for each term and locale.

@@ -78,6 +78,7 @@ import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { openReadStream } from "@mailwoman/platform-node/fs/streams"
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { type MarkupElement, streamMarkupElements } from "@mailwoman/transport/html/elements"
 import { PathBuilder } from "path-ts"
 
@@ -94,7 +95,7 @@ import {
 	postalDescriptorCode,
 	thoroughfareName,
 } from "#sdk/inspire/address"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

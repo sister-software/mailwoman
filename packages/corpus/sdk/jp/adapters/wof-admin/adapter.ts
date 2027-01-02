@@ -31,10 +31,11 @@
 import { isTruthy } from "@mailwoman/core/values/objects"
 import { allRows, getRow } from "@mailwoman/platform-node/utils/sqlite-rows"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { SourceRegister } from "#registers"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Ancestry hops walked upward from a WOF record before giving up — deeper than any real JP admin chain.

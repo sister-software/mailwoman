@@ -33,20 +33,14 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { JSONSpliterator } from "spliterator"
 
 import { UnsupportedCountryError } from "#adapters/errors"
 import { SourceRegister } from "#registers"
 import { readAnnuaireLine } from "#sdk/fr/adapters/annuaire-education/adapter"
 import { isSamePlace } from "#sdk/fr/adapters/finess/postal-lines"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	countDropped,
-	type CorpusAdapter,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, countDropped, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, and the source directory its fetcher writes.

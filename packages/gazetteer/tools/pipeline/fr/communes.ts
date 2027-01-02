@@ -51,6 +51,7 @@ import { normalizeWhitespace } from "@mailwoman/sdk/strings/format"
 import { isoDate } from "@mailwoman/sdk/values/time"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
@@ -626,8 +627,7 @@ export async function buildFRCommunesDatabase(opts: BuildFRCommunesOptions = {})
 	try {
 		{
 			using db = new DatabaseClient<WOFDatabase & DatabaseMetaDatabase>(tmpPath)
-			db.exec("PRAGMA journal_mode = OFF")
-			db.exec("PRAGMA synchronous = OFF")
+			applyBulkWritePragmas(db)
 			await createUnifiedSchema(db)
 			await createDatabaseMetaTable(db)
 

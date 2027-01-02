@@ -16,6 +16,7 @@ import { createHash, type Hash } from "node:crypto"
 
 import type { DatabaseClient } from "#client"
 import { listTables } from "#introspection"
+import { quoteSQLIdentifier } from "#pragmas"
 
 /**
  * The columns a build writes from its own clock or checkout, left out of every digest by default.
@@ -142,7 +143,7 @@ function digestTable<DB>(
 		.toSorted((a, b) => a.pk - b.pk)
 		.map((column) => column.name)
 
-	const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`
+	const quoted = quoteSQLIdentifier
 
 	const selected = (options.virtual ? ["rowid", ...columns] : columns).flatMap((name) => [
 		`typeof(${quoted(name)})`,

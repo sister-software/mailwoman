@@ -33,6 +33,7 @@
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { isTruthy } from "@mailwoman/core/values/objects"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { CSVSpliterator } from "spliterator"
 
 import { stableSourceID } from "#adapters/source-id"
@@ -41,7 +42,7 @@ import { SourceRegister } from "#registers"
 import { lookupStateAbbreviation } from "#sdk/us/fips-state"
 import { splitUSStreetLine, extractUnitFragment } from "#sdk/us/street-unit"
 import { streetIndexOpener } from "#street-index/reader"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

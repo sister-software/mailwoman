@@ -20,6 +20,7 @@ import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/f
 import { canonicalJSON, stringifyJSON } from "@mailwoman/sdk/values/json"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { latLngToCell } from "@sister.software/h3"
 import { type Kysely, sql } from "kysely"
@@ -365,9 +366,7 @@ async function assertOutputSpace(lookupPath: PathBuilderLike, stagingPath: strin
 async function stageRecords(options: BuildAddressLayerOptions, stagingPath: string): Promise<AddressLayerBuildSummary> {
 	using db = new DatabaseClient<StagingDatabase>(stagingPath)
 
-	db.exec(
-		`PRAGMA page_size = ${ADDRESS_LAYER_PAGE_SIZE}; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; PRAGMA cache_size = -400000;`
-	)
+	applyBulkWritePragmas(db, { pageSize: ADDRESS_LAYER_PAGE_SIZE, cacheSize: -400_000 })
 
 	db.exec(sortThreadsPragma(options.sortThreads))
 

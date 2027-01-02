@@ -21,12 +21,13 @@
 
 import type { BDCDatabase } from "@mailwoman/bdc/schema"
 import { formatAddressRow } from "@mailwoman/codex/address/format"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { splitStreetLine } from "#adapters/street/line"
 import { SourceRegister } from "#registers"
 import { lookupStateAbbreviation } from "#sdk/us/fips-state"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Stable registry id for this adapter.

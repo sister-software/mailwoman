@@ -97,6 +97,7 @@
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { foldToken } from "@mailwoman/codex/names/normalize"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { JSONSpliterator } from "spliterator"
 
 import { UnsupportedCountryError } from "#adapters/errors"
@@ -110,14 +111,7 @@ import {
 } from "#sdk/fr/adapters/finess/postal-lines"
 import { isStreetNameDigitPlaced, splitFrenchStreetType } from "#sdk/fr/adapters/finess/voie-type"
 import { COUNTRY_BY_INSEE_DEPARTMENT } from "#sdk/fr/insee-country"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	countDropped,
-	type CorpusAdapter,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, countDropped, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter.

@@ -11,6 +11,7 @@
 import { shortCellToInt } from "@mailwoman/spatial"
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { latLngToCell } from "@sister.software/h3"
 import type { PathBuilderLike } from "path-ts"
 
@@ -65,8 +66,7 @@ export function writeAdminH3Database(
 	const db = ownsDB ? new DatabaseClient<Record<string, unknown>>(target) : target
 
 	try {
-		db.exec("PRAGMA journal_mode = OFF")
-		db.exec("PRAGMA synchronous = OFF")
+		applyBulkWritePragmas(db)
 
 		for (const statement of ADMIN_H3_SCHEMA_STATEMENTS) {
 			db.exec(statement)

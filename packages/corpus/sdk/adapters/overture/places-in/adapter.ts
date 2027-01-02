@@ -48,12 +48,13 @@ import { writtenLayoutForCountry } from "@mailwoman/codex/address/layouts"
 import { foldName } from "@mailwoman/codex/names/normalize"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { sha256Hex } from "@mailwoman/platform-node/crypto/hash"
+import { AddressRole } from "@mailwoman/source-register/types"
 
 import { type RegionNames, tryReadDefaultRegionNames } from "#build/region/names"
 import { openParquetRowStream } from "#parquet/streams"
 import { SourceRegister } from "#registers"
 import { INStreetLineRefusal, isINSubProvince, segmentINStreetLine } from "#sdk/in/street-line/segment"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, stamped as the `source` of every row it emits.

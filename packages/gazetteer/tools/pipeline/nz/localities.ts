@@ -49,6 +49,7 @@ import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { normalizeWhitespace } from "@mailwoman/sdk/strings/format"
 import { isoDate } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { CSVSpliterator } from "spliterator"
@@ -200,8 +201,7 @@ export async function buildNZLocalitiesDatabase(
 
 	await removePathIfPresent(tmpPath)
 	const db = new DatabaseClient<WOFDatabase>(tmpPath)
-	db.exec("PRAGMA journal_mode = OFF")
-	db.exec("PRAGMA synchronous = OFF")
+	applyBulkWritePragmas(db)
 	await createUnifiedSchema(db)
 
 	// Stamp provenance into the artifact.

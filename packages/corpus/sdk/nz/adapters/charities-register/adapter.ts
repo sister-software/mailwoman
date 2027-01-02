@@ -15,10 +15,11 @@
  * CC BY 3.0 NZ grants the right to `create one or more Adaptations` (`data/licenses/nz-charities-cc-by-3.0-nz.md`).
  */
 
+import { AddressRole } from "@mailwoman/source-register/types"
+
 import { SourceRegister } from "#registers"
 import { createEvaluationCorpusAdapter } from "#sdk/evaluation/corpus-adapter"
 import { nzCharitiesRegisterSource, readNZCharities } from "#sdk/nz/evaluation/charities-register"
-import { AddressRole } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits, and the evaluation source's id.

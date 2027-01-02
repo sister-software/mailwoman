@@ -5,6 +5,7 @@
  *   @file Builds the sub-venue designator lexicon from Wikidata, OSM and Overture fetch outputs.
  */
 
+import { VENUE_STRUCTURE_MODIFIERS } from "@mailwoman/codex/labels/venue-modifiers"
 import { readLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { statPath } from "@mailwoman/platform-node/fs/readers/stat"
 import { writeLocalFile } from "@mailwoman/platform-node/fs/writers"
@@ -21,7 +22,6 @@ import {
 	LexiconTier,
 	PROPOSED_DESIGNATORS,
 	SHIPPED_DESIGNATOR_SEED,
-	SHIPPED_MODIFIER_SEED,
 	type SubVenueDesignator,
 	type SubVenueLexiconSource,
 	type SubVenueLexiconTable,
@@ -169,7 +169,7 @@ export function buildSubVenueLexicon(input: BuildSubVenueLexiconInput): SubVenue
 		}
 	}
 
-	const modifiers: SubVenueModifier[] = SHIPPED_MODIFIER_SEED.map((id) => ({
+	const modifiers: SubVenueModifier[] = VENUE_STRUCTURE_MODIFIERS.map((id) => ({
 		id,
 		shipped: true,
 		provenance: ["codex:directionals"],

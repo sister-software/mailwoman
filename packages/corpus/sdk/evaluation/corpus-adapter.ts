@@ -16,13 +16,14 @@
  *   under {@linkcode EvaluationAdapterRefusal.Duplicate}.
  */
 
+import type { AddressRole } from "@mailwoman/source-register/types"
 import type { PathBuilderLike } from "path-ts"
 
 import { UnsupportedCountryError } from "#adapters/errors"
 import { stableSourceID } from "#adapters/source-id"
 import type { EvaluationRecordReading, EvaluationSource } from "#sdk/evaluation/source"
 import { formatCorpusRow } from "#surfaces/corpus-row"
-import { type AddressRole, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
+import { type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Why an address record the reader admitted yielded no corpus row.

@@ -20,6 +20,7 @@
 
 import type { SystemCode } from "@mailwoman/codex"
 import { AU_DELIVERY_SERVICE_DESIGNATORS } from "@mailwoman/codex/au/delivery/service"
+import { VENUE_STRUCTURE_MODIFIERS } from "@mailwoman/codex/labels/venue-modifiers"
 import { NZ_DELIVERY_SERVICE_TYPES } from "@mailwoman/codex/nz/delivery-service"
 import { US_PO_BOX_DESIGNATORS } from "@mailwoman/codex/us/po-box"
 import { US_UNIT_DESIGNATOR_VARIANTS, type USUnitDesignator } from "@mailwoman/codex/us/unit/designator"
@@ -31,7 +32,6 @@ import {
 	MODIFIER_ELIGIBLE_STRUCTURE_DESIGNATORS,
 	STREET_FORMING_STRUCTURE_DESIGNATORS,
 	VENUE_STRUCTURE_DESIGNATORS,
-	VENUE_STRUCTURE_MODIFIERS,
 } from "#labels/venue/structure"
 
 /**

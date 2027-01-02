@@ -10,6 +10,7 @@ import { removePath, movePath, makeDirectories } from "@mailwoman/platform-node/
 import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { countRows } from "@mailwoman/sqlite"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { dirname, type PathBuilderLike } from "path-ts"
 
@@ -176,7 +177,7 @@ export async function buildFilerDatabase(options: BuildFilerOptions): Promise<Bu
 
 	{
 		using kdb = new DatabaseClient<FilerDatabase>(buildingPath)
-		kdb.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-2000000;")
+		applyBulkWritePragmas(kdb, { pageSize: 8192, cacheSize: -2_000_000 })
 
 		progress("creating manifest/node/edge/attribute/cluster/family/attribute-stage tables")
 		await createFilerBuildTables(kdb)

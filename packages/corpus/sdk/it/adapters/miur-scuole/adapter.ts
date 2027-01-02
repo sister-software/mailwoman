@@ -14,10 +14,11 @@
  * on condition of naming the source and the provider (`data/licenses/it-miur-iodl-2.0.md`).
  */
 
+import { AddressRole } from "@mailwoman/source-register/types"
+
 import { SourceRegister } from "#registers"
 import { createEvaluationCorpusAdapter } from "#sdk/evaluation/corpus-adapter"
 import { itMIURScuoleSource, readMIURSchools } from "#sdk/it/evaluation/miur-scuole"
-import { AddressRole } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits, and the evaluation source's id.

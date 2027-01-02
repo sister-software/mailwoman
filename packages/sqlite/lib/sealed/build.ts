@@ -5,6 +5,7 @@ import { makeDirectories, removePathIfPresent } from "@mailwoman/platform-node/f
 import { dirname, type PathBuilderLike } from "path-ts"
 
 import { DatabaseClient } from "#client"
+import { applyBulkWritePragmas } from "#pragmas"
 import { recoverInterruptedBuilds, sealDatabase, swapDatabaseIntoPlace } from "#sealed/db"
 
 export interface BuildSealedArtifactOptions<DB, Streamed, Result> {
@@ -57,8 +58,7 @@ export async function buildSealedArtifact<DB, Streamed, Result>(
 		using kdb = new DatabaseClient<DB>(tmpPath)
 
 		try {
-			kdb.exec("PRAGMA journal_mode = OFF")
-			kdb.exec("PRAGMA synchronous = OFF")
+			applyBulkWritePragmas(kdb)
 
 			await options.createTables(kdb)
 
@@ -88,8 +88,7 @@ export async function buildSealedArtifact<DB, Streamed, Result>(
 	const kdb = new DatabaseClient<DB>(tmpPath)
 
 	try {
-		kdb.exec("PRAGMA journal_mode = OFF")
-		kdb.exec("PRAGMA synchronous = OFF")
+		applyBulkWritePragmas(kdb)
 
 		const result = await options.finish(kdb, streamed as Streamed)
 

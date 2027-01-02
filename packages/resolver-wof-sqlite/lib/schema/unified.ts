@@ -11,6 +11,7 @@
  */
 
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyWALPragmas } from "@mailwoman/sqlite/pragmas"
 
 import type { WOFDatabase } from "#schema"
 
@@ -30,9 +31,7 @@ export type RowSource = (typeof ROW_SOURCES)[number]
 export async function createUnifiedSchema(db: DatabaseClient<WOFDatabase>): Promise<void> {
 	// PRAGMAs run raw because Kysely doesn't model them.
 	// They tune the bulk build.
-	db.exec("PRAGMA journal_mode = WAL")
-	db.exec("PRAGMA busy_timeout = 10000")
-	db.exec("PRAGMA synchronous = OFF")
+	applyWALPragmas(db, { busyTimeoutMs: 10_000, synchronous: "OFF" })
 
 	// The caller owns `db`'s lifecycle, so this function doesn't destroy it.
 	// The bulk INSERTs (populateAncestors + build-unified-wof) run on the raw handle.

@@ -5,6 +5,7 @@ import { readLocalTextFile, readLocalJSONFile } from "@mailwoman/platform-node/f
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import { removePathIfPresent } from "@mailwoman/platform-node/fs/writers"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { JSONSpliterator } from "spliterator"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
@@ -18,7 +19,7 @@ import {
 	type RunnerProgress,
 } from "#runner"
 import { readCanonicalRows } from "#tools/test-kit"
-import { AddressRole, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import { type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
 function makeAdapter(opts: {
 	id?: string

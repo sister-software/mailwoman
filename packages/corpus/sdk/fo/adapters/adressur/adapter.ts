@@ -33,6 +33,7 @@ import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { tryStat } from "@mailwoman/platform-node/fs/readers/stat"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
 import { parseJSONStrict } from "@mailwoman/sdk/values/json"
+import { AddressRole } from "@mailwoman/source-register/types"
 import { resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
@@ -42,14 +43,7 @@ import { composeHouseNumber } from "#adapters/street/line"
 import { SourceRegister } from "#registers"
 import { present } from "#sdk/adapters/present"
 import { formatCorpusRow } from "#surfaces/corpus-row"
-import {
-	AddressRole,
-	type AdapterOptions,
-	type CanonicalRow,
-	type CorpusAdapter,
-	countDropped,
-	SurfaceOrigin,
-} from "#types"
+import { type AdapterOptions, type CanonicalRow, type CorpusAdapter, countDropped, SurfaceOrigin } from "#types"
 
 /**
  * Registry id for this adapter, stamped into every row it emits.

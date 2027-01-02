@@ -32,6 +32,7 @@ import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { isoDate } from "@mailwoman/sdk/values/time"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { applyBulkWritePragmas } from "@mailwoman/sqlite/pragmas"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 
 import { buildSHA, contributingLayerManifest, stampLayerManifest } from "#tools/pipeline/manifest/stamp-manifest"
@@ -158,8 +159,7 @@ export async function buildCZDistrictsDatabase(
 
 	{
 		using db = new DatabaseClient<WOFDatabase>(tmpPath)
-		db.exec("PRAGMA journal_mode = OFF")
-		db.exec("PRAGMA synchronous = OFF")
+		applyBulkWritePragmas(db)
 		await createUnifiedSchema(db)
 
 		db.exec(`CREATE TABLE database_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID`)

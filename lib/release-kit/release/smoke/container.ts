@@ -8,13 +8,6 @@
  * `/data:ro` geocoding, OGC `/search`, `SIGTERM`, drop-ins, and CycloneDX VEX files.
  */
 
-import {
-	createLayerManifestTable,
-	LayerFreshnessPolicy,
-	type layerschemadatabase,
-	writeLayerManifest,
-} from "@mailwoman/core/layers"
-import { LayerTier } from "@mailwoman/license/publication"
 import { readLocalTextFile } from "@mailwoman/platform-node/fs/readers"
 import { temporaryDirectory } from "@mailwoman/platform-node/fs/temporary"
 import {
@@ -26,17 +19,10 @@ import {
 import { readPackageJSON } from "@mailwoman/platform-node/module/resolve-from"
 import { runProcess } from "@mailwoman/platform-node/scripting/process"
 import { sleep } from "@mailwoman/platform-node/utils/sleep"
-import {
-	type CandidateDatabase,
-	createCandidatePostcodePlaceIndex,
-	createCandidateStagingTables,
-	createCandidateTable,
-} from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/sdk/values/json"
-import { isoSeconds } from "@mailwoman/sdk/values/time"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilder, resolvePath } from "path-ts"
 
+import { seedSyntheticGazetteerFixture } from "#release-kit/release/fixture"
 import { validateTrackedVEXDirectory } from "#release-kit/release/smoke/container/vex"
 import { packWorkspaces, walkWorkspaceClosure } from "#release-kit/release/workspace-closure"
 
@@ -99,123 +85,19 @@ async function detectRuntime(preferred?: "podman" | "docker"): Promise<"podman" 
 	throw new Error(`no supported container runtime (${candidates.join(", ")}) found on PATH`)
 }
 
-async function seedSyntheticGazetteer(dataRoot: PathBuilder): Promise<{ candidateDB: string; adminDB: string }> {
-	const wofDir = dataRoot("wof")
-	await makeDirectories(wofDir)
-
-	const candidateDB = wofDir("candidate.db").toString()
-	const adminDB = wofDir("admin-global-priority.db").toString()
-	const createdAt = isoSeconds()
-
-	const places = [
-		{ id: 101_748_355, name: "New York", country: "US", postcode: "10118", lat: 40.7484, lon: -73.9857 },
-		{ id: 101_748_799, name: "Berlin", country: "DE", postcode: "10117", lat: 52.52, lon: 13.405 },
-	] as const
-
-	{
-		using db = new DatabaseClient<CandidateDatabase & layerschemadatabase>(candidateDB, { readOnly: false })
-
-		await createCandidateStagingTables(db)
-		await createCandidateTable(db)
-		await createLayerManifestTable(db)
-
-		db.exec(
-			`INSERT INTO country_codes VALUES (0, 'US'), (1, 'DE');
-			INSERT INTO placetype_codes VALUES (1, 'locality'), (3, 'postalcode');`
-		)
-
-		const insert = db.prepare(
-			"INSERT INTO candidate (name_key, country_id, region_id, placetype_id, neg_rank, spr_id, name, latitude, longitude, is_primary) VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, 1)"
-		)
-
-		for (const [index, place] of places.entries()) {
-			insert.run(place.name.toLowerCase(), index, 1, -1000 + index, place.id, place.name, place.lat, place.lon)
-
-			insert.run(
-				place.postcode.toLowerCase(),
-				index,
-				3,
-				-500 + index,
-				420_000_000 + index,
-				place.postcode,
-				place.lat,
-				place.lon
-			)
-		}
-
-		await createCandidatePostcodePlaceIndex(db, 3)
-
-		await writeLayerManifest(db, {
-			name: "candidate-container-smoke",
-			version: "2026-12-18",
-			schemaVersion: 1,
-			tier: LayerTier.Shipped,
-			license: "CC0-1.0",
-			attribution: null,
-			source: "synthetic-container-smoke",
-			sourceVintage: "2026-12",
-			buildCmd: "mwops release smoke-container",
-			buildSHA: "smoke",
-			freshnessPolicy: LayerFreshnessPolicy.Sealed,
-			spineKeys: { wofID: "spr_id" },
-			createdAt,
-			sourceRecords: null,
-		})
-	}
-
-	{
-		using db = new DatabaseClient<layerschemadatabase>(adminDB, { readOnly: false })
-
-		db.exec(`
-			CREATE TABLE spr (
-				id INTEGER PRIMARY KEY, name TEXT, placetype TEXT, country TEXT,
-				latitude REAL, longitude REAL,
-				min_latitude REAL, max_latitude REAL, min_longitude REAL, max_longitude REAL,
-				is_current INTEGER, is_deprecated INTEGER
-			);
-			CREATE VIRTUAL TABLE place_bbox USING rtree(id, min_lat, max_lat, min_lon, max_lon);
-		`)
-
-		await createLayerManifestTable(db)
-
-		const insertPlace = db.prepare("INSERT INTO spr VALUES (?, ?, 'locality', ?, ?, ?, ?, ?, ?, ?, 1, 0)")
-		const insertExtent = db.prepare("INSERT INTO place_bbox VALUES (?, ?, ?, ?, ?)")
-
-		for (const place of places) {
-			insertPlace.run(
-				place.id,
-				place.name,
-				place.country,
-				place.lat,
-				place.lon,
-				place.lat - 0.1,
-				place.lat + 0.1,
-				place.lon - 0.1,
-				place.lon + 0.1
-			)
-
-			insertExtent.run(place.id, place.lat - 0.1, place.lat + 0.1, place.lon - 0.1, place.lon + 0.1)
-		}
-
-		await writeLayerManifest(db, {
-			name: "admin-container-smoke",
-			version: "2026-12-18",
-			schemaVersion: 1,
-			tier: LayerTier.Shipped,
-			license: "CC0-1.0",
-			attribution: null,
-			source: "synthetic-container-smoke",
-			sourceVintage: "2026-12",
-			buildCmd: "mwops release smoke-container",
-			buildSHA: "smoke",
-			freshnessPolicy: LayerFreshnessPolicy.Sealed,
-			spineKeys: { wofID: "id" },
-			createdAt,
-			sourceRecords: null,
-		})
-	}
-
-	return { candidateDB, adminDB }
+function seedSyntheticGazetteer(dataRoot: PathBuilder): Promise<{ candidateDB: string; adminDB: string }> {
+	return seedSyntheticGazetteerFixture(dataRoot, {
+		subdir: ["wof"],
+		places: [
+			{ id: 101_748_355, name: "New York", country: "US", postcode: "10118", lat: 40.7484, lon: -73.9857 },
+			{ id: 101_748_799, name: "Berlin", country: "DE", postcode: "10117", lat: 52.52, lon: 13.405 },
+		],
+		candidateLayerName: "candidate-container-smoke",
+		adminLayerName: "admin-container-smoke",
+		source: "synthetic-container-smoke",
+		buildCmd: "mwops release smoke-container",
+		buildSHA: "smoke",
+	})
 }
 
 async function waitForHTTP(url: string): Promise<number> {
