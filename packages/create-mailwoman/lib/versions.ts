@@ -20,7 +20,7 @@ export const DEFAULT_MODEL_VERSION = "14.0.0"
  * Third-party devDependency floors kept aligned with the tested monorepo toolchain.
  */
 export const TEMPLATE_DEV_VERSIONS = {
-	vite: "^8.4.4",
+	vite: "^8.4.6",
 	typescript: "^7.1.2",
 	typesNode: "^26.6.12",
 } as const

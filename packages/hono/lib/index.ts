@@ -17,6 +17,7 @@ import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
 import type { TileArchiveProvider } from "@mailwoman/api/tiles/source"
 import { memoizeResettable } from "@mailwoman/sdk/async/memoize"
 import { Hono } from "hono"
+import { matchedRoutes, routePath as getRoutePath } from "hono/route"
 import { createCapabilityEngine, type ServeEngine } from "mailwoman/engine/api"
 import type { GeocodeSessionOptionsInput } from "mailwoman/geocode/options"
 
@@ -192,14 +193,14 @@ export function mailwomanHono(options: MailwomanHonoOptions = {}): MailwomanHono
 
 		c.set("mailwoman", runtime.engine)
 
-		if (c.req.matchedRoutes.length > 1) {
+		if (matchedRoutes(c).length > 1) {
 			await next()
 
 			return
 		}
 
 		const incoming = new URL(c.req.url)
-		const innerPath = stripRoutePrefix(incoming.pathname, c.req.routePath)
+		const innerPath = stripRoutePrefix(incoming.pathname, getRoutePath(c))
 		const routed = new URL(innerPath + incoming.search, incoming.origin)
 		const forwarded = new Request(routed, c.req.raw)
 

@@ -221,21 +221,19 @@ export function rankByPrimaryPreference<R extends PrimaryPreferenceRow>(
 	const unmeasuredPrimary = (r: R): number =>
 		r.is_primary === 1 && typeof r.population === "number" && r.population === 0 ? 1 : 0
 
-	return (
-		rows
-			.map((r, i) => ({ row: annotate(r), i }))
+	return rows
+		.map((r, i) => ({ row: annotate(r), i }))
 
-			// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array. toSorted would double-allocate on a hot path
-			.sort(
-				(a, b) =>
-					a.row.effectiveNegRank - b.row.effectiveNegRank ||
-					a.row.neg_rank - b.row.neg_rank ||
-					seatPreference(b.row) - seatPreference(a.row) ||
-					populatedPrimary(b.row) - populatedPrimary(a.row) ||
-					unmeasuredPrimary(b.row) - unmeasuredPrimary(a.row) ||
-					a.i - b.i
-			)
-			.slice(0, limit)
-			.map((x) => x.row)
-	)
+		// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array. toSorted would double-allocate on a hot path
+		.sort(
+			(a, b) =>
+				a.row.effectiveNegRank - b.row.effectiveNegRank ||
+				a.row.neg_rank - b.row.neg_rank ||
+				seatPreference(b.row) - seatPreference(a.row) ||
+				populatedPrimary(b.row) - populatedPrimary(a.row) ||
+				unmeasuredPrimary(b.row) - unmeasuredPrimary(a.row) ||
+				a.i - b.i
+		)
+		.slice(0, limit)
+		.map((x) => x.row)
 }

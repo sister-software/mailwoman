@@ -66,10 +66,10 @@
 	"dependencies": {
 		"@mailwoman/logger": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
-		"adm-zip": "^0.6.1",
+		"adm-zip": "^0.7.2",
 		"async-init": "^3.0.0",
 		"env-paths": "^4.0.0",
-		"iconv-lite": "^0.7.3",
+		"iconv-lite": "^1.1.0",
 		"path-ts": "^2.5.0",
 		"spliterator": "^11.0.0",
 		"type-fest": "^6.0.3",

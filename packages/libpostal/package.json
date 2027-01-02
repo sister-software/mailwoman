@@ -71,7 +71,7 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@hono/zod-openapi": "^1.6.4",
+		"@hono/zod-openapi": "^1.8.0",
 		"@mailwoman/api-kit": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/neural": "workspace:*",
@@ -79,7 +79,7 @@
 		"@mailwoman/normalize": "workspace:*",
 		"@mailwoman/platform-node": "workspace:*",
 		"@mailwoman/sdk": "workspace:*",
-		"hono": "^4.13.24",
+		"hono": "^5.0.7",
 		"mailwoman": "workspace:*",
 		"zod": "^4.6.7"
 	},

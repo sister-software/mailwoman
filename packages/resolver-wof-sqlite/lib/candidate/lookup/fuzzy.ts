@@ -94,14 +94,12 @@ export function matchDel1NameKeys(
 
 	if (keys.length <= DEL1_MAX_MATCHED_KEYS) return keys
 
-	return (
-		keys
-			.map((nk) => ({ nk, s: Math.max(wordFuzzySimilarity(nameKey, nk), weightedEditSimilarity(nameKey, nk)) }))
-			// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array on a hot path
-			.sort((a, b) => b.s - a.s)
-			.slice(0, DEL1_MAX_MATCHED_KEYS)
-			.map((h) => h.nk)
-	)
+	return keys
+		.map((nk) => ({ nk, s: Math.max(wordFuzzySimilarity(nameKey, nk), weightedEditSimilarity(nameKey, nk)) }))
+		// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array on a hot path
+		.sort((a, b) => b.s - a.s)
+		.slice(0, DEL1_MAX_MATCHED_KEYS)
+		.map((h) => h.nk)
 }
 
 /**

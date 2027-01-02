@@ -25,6 +25,8 @@ export function legacyQuery(c: Context): Record<string, string | string[]> {
 	const out: Record<string, string | string[]> = Object.create(null)
 
 	for (const [key, values] of Object.entries(c.req.queries())) {
+		if (!values) continue
+
 		out[key] = values.length === 1 ? values[0]! : values
 	}
 
