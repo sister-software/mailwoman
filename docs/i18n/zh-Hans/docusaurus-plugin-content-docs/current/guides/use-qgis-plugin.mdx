@@ -63,12 +63,12 @@ npm install -g mailwoman
 
 打开 **Processing Toolbox → Mailwoman → Addresses**（或从 **Plugins → Mailwoman** 启动任意对话框）。全部四项算法均采用有界分块流式处理要素，配合并发 Keep-Alive HTTP 请求及内存 LRU 去重缓存：
 
-| 算法                                  | 端点                | 输出几何与关键追加字段                                                                                                                                                                                                                  |
-| ------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Geocode addresses**                 | `POST /batch`       | WGS 84（`EPSG:4326`）点位。追加 `mw_status`、`mw_lat`、`mw_lon`、已解析组件、`mw_resolution_tier`、`mw_epistemic_status`、`mw_source`、`mw_credit` 与 `mw_error`。                                                                      |
-| **Parse addresses into components**   | `POST /parse/batch` | 保留输入几何与坐标系。追加 `mw_house_number`、`mw_street`、`mw_unit`、`mw_locality`、`mw_region`、`mw_postcode`、`mw_country`、`mw_other` 与 `mw_error`。                                                                               |
-| **Reverse geocode points**            | `GET /reverse`      | 传输时将任意点坐标系转换为 WGS 84，同时保留输出坐标系。追加 `mw_wof_id`、`mw_place_name`、`mw_placetype`、`mw_neighbourhood`、`mw_locality`、`mw_county`、`mw_region`、`mw_country`、`mw_containment`、`mw_distance_km` 与 `mw_error`。 |
-| **Format and canonicalize addresses** | `POST /format`      | 保留输入几何与坐标系。自动匹配 `mw_*` 列，并写入 `mw_formatted`、`mw_canonical_key` 与 `mw_error`。                                                                                                                                     |
+| 算法                                | 端点                | 输出几何与关键追加字段                                                                                                                                                                                                                  |
+| ----------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Geocode addresses**               | `POST /batch`       | WGS 84（`EPSG:4326`）点位。追加 `mw_status`、`mw_lat`、`mw_lon`、已解析组件、`mw_resolution_tier`、`mw_epistemic_status`、`mw_source`、`mw_credit` 与 `mw_error`。                                                                      |
+| **Parse addresses into components** | `POST /parse/batch` | 保留输入几何与坐标系。追加 `mw_house_number`、`mw_street`、`mw_unit`、`mw_locality`、`mw_region`、`mw_postcode`、`mw_country`、`mw_other` 与 `mw_error`。                                                                               |
+| **Reverse geocode points**          | `GET /reverse`      | 传输时将任意点坐标系转换为 WGS 84，同时保留输出坐标系。追加 `mw_wof_id`、`mw_place_name`、`mw_placetype`、`mw_neighbourhood`、`mw_locality`、`mw_county`、`mw_region`、`mw_country`、`mw_containment`、`mw_distance_km` 与 `mw_error`。 |
+| **Format addresses**                | `POST /format`      | 保留输入几何与坐标系。自动匹配 `mw_*` 列，并写入 `mw_formatted` 与 `mw_error`。                                                                                                                                                         |
 
 以下两项高级选项有助于质量保障与模型设计器（Model Designer）工作流：
 

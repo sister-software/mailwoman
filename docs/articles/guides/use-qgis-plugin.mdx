@@ -63,12 +63,12 @@ The plugin installs three interactive tools for ad-hoc exploration:
 
 Open **Processing Toolbox -> Mailwoman -> Addresses** (or launch any dialog from **Plugins -> Mailwoman**). See [`github.com/mailwoman/qgis`](https://github.com/mailwoman/qgis) for the complete list of appended `mw_*` output fields.
 
-| Algorithm                             | Output geometry & summary                                                                               |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Geocode addresses**                 | Creates WGS 84 (`EPSG:4326`) points with coordinates, parsed components, resolution tier, and credits.  |
-| **Parse addresses into components**   | Preserves input geometry and CRS, appending structured address component columns.                       |
-| **Reverse geocode points**            | Preserves input CRS, appending Who's On First place names, administrative hierarchy, and distance.      |
-| **Format and canonicalize addresses** | Preserves input geometry and CRS, auto-matching `mw_*` columns to write formatted and canonical values. |
+| Algorithm                           | Output geometry & summary                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Geocode addresses**               | Creates WGS 84 (`EPSG:4326`) points with coordinates, parsed components, resolution tier, and credits.      |
+| **Parse addresses into components** | Preserves input geometry and CRS, appending structured address component columns.                           |
+| **Reverse geocode points**          | Preserves input CRS, appending Who's On First place names, administrative hierarchy, and distance.          |
+| **Format addresses**                | Preserves input geometry and CRS, auto-matching `mw_*` columns to write country-formatted postal addresses. |
 
 Two advanced options help with QA and Model Designer workflows:
 
