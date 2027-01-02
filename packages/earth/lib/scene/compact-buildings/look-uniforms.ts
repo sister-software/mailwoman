@@ -27,6 +27,7 @@ import {
 	type CompactSuppressionState,
 	type SpatialSuppressionShape,
 	spatialSuppressionKey,
+	spatialSuppressionShapeKey,
 	tileOverlapsMercatorBounds,
 } from "./spatial-suppression.ts"
 
@@ -669,21 +670,67 @@ export function findSuppressionAffectedTiles(
 }
 
 /**
- * Applies a landmark assembly-ID suppression update and re-uploads affected tiles.
+ * Applies batched assembly-ID and spatial-shape suppression updates in one decode pass.
  */
-export function applySuppressedAssemblyIDsUpdate(
+export function applySuppressionsUpdate(
 	gl: WebGL2RenderingContext | null,
 	tiles: Iterable<ResidentTile>,
 	state: CompactSuppressionState,
 	materialTones: LookBuildingsConfig["materialTones"] | undefined,
-	ids: ReadonlySet<number>
+	update: {
+		readonly assemblyIDs?: ReadonlySet<number>
+		readonly shapes?: readonly SpatialSuppressionShape[]
+	}
 ): { readonly changed: boolean; readonly deltaBytes: number; readonly deltaBuildings: number } {
-	const affected = findSuppressionAffectedTiles(tiles, state.suppressedAssemblyIDs, ids)
+	const tileList = tiles instanceof Array ? tiles : [...tiles]
+	let idAffected: ResidentTile[] | null = null
 
-	if (!affected) return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
-	state.suppressedAssemblyIDs = new Set(ids)
+	if (update.assemblyIDs !== undefined) {
+		idAffected = findSuppressionAffectedTiles(tileList, state.suppressedAssemblyIDs, update.assemblyIDs)
 
-	if (!gl || !affected.length) return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
+		if (idAffected !== null) {
+			state.suppressedAssemblyIDs = new Set(update.assemblyIDs)
+		}
+	}
+
+	let shapeAffected: ResidentTile[] | null = null
+
+	if (update.shapes !== undefined) {
+		const nextKey = spatialSuppressionKey(update.shapes)
+
+		if (nextKey !== state.shapesKey) {
+			const previous = state.suppressedShapes
+			state.suppressedShapes = update.shapes
+			state.shapesKey = nextKey
+			shapeAffected = gl ? findSpatialSuppressionAffectedTiles(tileList, previous, update.shapes) : []
+		}
+	}
+
+	if (!idAffected && !shapeAffected) {
+		return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
+	}
+
+	if (!gl) {
+		return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
+	}
+
+	const affected = new Set<ResidentTile>()
+
+	if (idAffected) {
+		for (const tile of idAffected) {
+			affected.add(tile)
+		}
+	}
+
+	if (shapeAffected) {
+		for (const tile of shapeAffected) {
+			affected.add(tile)
+		}
+	}
+
+	if (!affected.size) {
+		return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
+	}
 
 	const { deltaBytes, deltaBuildings } = reuploadRetainedCompactTiles(
 		gl,
@@ -691,37 +738,6 @@ export function applySuppressedAssemblyIDsUpdate(
 		materialTones,
 		state.suppressedAssemblyIDs,
 		state.suppressedShapes
-	)
-
-	return { changed: true, deltaBytes, deltaBuildings }
-}
-
-/**
- * Applies a spatial suppression update and re-uploads affected tiles.
- */
-export function applySuppressedShapesUpdate(
-	gl: WebGL2RenderingContext | null,
-	tiles: Iterable<ResidentTile>,
-	state: CompactSuppressionState,
-	materialTones: LookBuildingsConfig["materialTones"] | undefined,
-	shapes: readonly SpatialSuppressionShape[]
-): { readonly changed: boolean; readonly deltaBytes: number; readonly deltaBuildings: number } {
-	const nextKey = spatialSuppressionKey(shapes)
-
-	if (nextKey === state.shapesKey) return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
-	const previous = state.suppressedShapes
-	state.suppressedShapes = shapes
-	state.shapesKey = nextKey
-	const affected = gl ? findSpatialSuppressionAffectedTiles(tiles, previous, shapes) : []
-
-	if (!gl || !affected.length) return { changed: false, deltaBytes: 0, deltaBuildings: 0 }
-
-	const { deltaBytes, deltaBuildings } = reuploadRetainedCompactTiles(
-		gl,
-		affected,
-		materialTones,
-		state.suppressedAssemblyIDs,
-		shapes
 	)
 
 	return { changed: true, deltaBytes, deltaBuildings }
@@ -758,20 +774,49 @@ export function drainCompactGPUTimerQueries(
 }
 
 /**
- * Returns retained resident tiles whose Mercator bounds overlap any shape in `previous` or `next`.
+ * Returns retained resident tiles whose Mercator bounds overlap any shape added or removed.
  */
 export function findSpatialSuppressionAffectedTiles(
 	tiles: Iterable<ResidentTile>,
 	previous: readonly SpatialSuppressionShape[],
 	next: readonly SpatialSuppressionShape[]
 ): ResidentTile[] {
-	const bounds = [...previous.map((shape) => shape.bounds), ...next.map((shape) => shape.bounds)]
+	const prevCounts = new Map<string, number>()
+	const nextCounts = new Map<string, number>()
 
-	if (!bounds.length) return []
+	for (const shape of previous) {
+		const key = spatialSuppressionShapeKey(shape)
+		prevCounts.set(key, (prevCounts.get(key) ?? 0) + 1)
+	}
+
+	for (const shape of next) {
+		const key = spatialSuppressionShapeKey(shape)
+		nextCounts.set(key, (nextCounts.get(key) ?? 0) + 1)
+	}
+
+	const changedBounds: Array<readonly [number, number, number, number]> = []
+
+	for (const shape of previous) {
+		const key = spatialSuppressionShapeKey(shape)
+
+		if (prevCounts.get(key) !== nextCounts.get(key)) {
+			changedBounds.push(shape.bounds)
+		}
+	}
+
+	for (const shape of next) {
+		const key = spatialSuppressionShapeKey(shape)
+
+		if (prevCounts.get(key) !== nextCounts.get(key)) {
+			changedBounds.push(shape.bounds)
+		}
+	}
+
+	if (!changedBounds.length) return []
 	const affected: ResidentTile[] = []
 
 	for (const tile of tiles) {
-		if (tile.rawBytes && tileOverlapsMercatorBounds(tile.z, tile.x, tile.y, bounds)) {
+		if (tile.rawBytes && tileOverlapsMercatorBounds(tile.z, tile.x, tile.y, changedBounds)) {
 			affected.push(tile)
 		}
 	}

@@ -96,10 +96,17 @@ export function tileOverlapsMercatorBounds(
 }
 
 /**
- * Serializes active suppression shapes into a deterministic change-detection key.
+ * Serializes a single suppression shape into a deterministic change-detection key.
+ */
+export function spatialSuppressionShapeKey(shape: SpatialSuppressionShape): string {
+	return `${shape.kind}:${shape.bounds.map((v) => v.toFixed(7)).join(",")}`
+}
+
+/**
+ * Serializes active suppression shapes into a deterministic, order-independent key.
  */
 export function spatialSuppressionKey(shapes: readonly SpatialSuppressionShape[]): string {
-	return shapes.map((shape) => `${shape.kind}:${shape.bounds.map((v) => v.toFixed(7)).join(",")}`).join("|")
+	return shapes.map(spatialSuppressionShapeKey).toSorted().join("|")
 }
 
 /**

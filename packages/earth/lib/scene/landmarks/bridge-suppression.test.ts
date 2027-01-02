@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { applyLoadedBridgeCorridorSuppression, type SavedBridgeLayerFilters } from "#scene/landmarks/bridge-suppression"
 
@@ -25,20 +25,24 @@ function createFakeMap(
 		...customLayerIDs.map((id) => ({ id, type: "custom" })),
 	]
 
+	const getStyle = vi.fn(() => ({ layers }))
+
+	const setFilter = vi.fn((id: string, filter: FilterSpecification | null | undefined) => {
+		if (customLayerIDs.includes(id)) {
+			throw new Error(`custom layer ${id} does not support setFilter`)
+		}
+
+		filters.set(id, filter)
+	})
+
 	const map = {
-		getStyle: () => ({ layers }),
+		getStyle,
 		getLayer: (id: string) => layers.find((layer) => layer.id === id),
 		getFilter: (id: string) => filters.get(id),
-		setFilter: (id: string, filter: FilterSpecification | null | undefined) => {
-			if (customLayerIDs.includes(id)) {
-				throw new Error(`custom layer ${id} does not support setFilter`)
-			}
-
-			filters.set(id, filter)
-		},
+		setFilter,
 	}
 
-	return { map: map as MapLibreMap, filters }
+	return { map: map as unknown as MapLibreMap, filters, getStyle, setFilter }
 }
 
 describe("applyLoadedBridgeCorridorSuppression", () => {
@@ -79,5 +83,25 @@ describe("applyLoadedBridgeCorridorSuppression", () => {
 		expect(filters.get("mailwoman-base/oneway-arrows--bridge")).toEqual(onewayBase)
 		expect(filters.get("roads_labels_trails")).toEqual(surfaceBase)
 		expect(filters.get("roads_major")).toEqual(surfaceBase)
+	})
+
+	it("skips getStyle and setFilter when active bridge corridors are unchanged or remain empty", () => {
+		const highwayBase: FilterSpecification = ["all", ["has", "is_bridge"], ["==", ["get", "kind"], "highway"]]
+		const { map, getStyle, setFilter } = createFakeMap({ roads_bridges_highway: highwayBase })
+		const saved: SavedBridgeLayerFilters = new Map()
+
+		// An empty call with no saved filters is a complete no-op.
+		applyLoadedBridgeCorridorSuppression(map, [], saved)
+		expect(getStyle).toHaveBeenCalledTimes(0)
+		expect(setFilter).toHaveBeenCalledTimes(0)
+
+		applyLoadedBridgeCorridorSuppression(map, [BROOKLYN_CORRIDOR], saved)
+		expect(getStyle).toHaveBeenCalledTimes(1)
+		expect(setFilter).toHaveBeenCalledTimes(1)
+
+		// A repeat with the same corridors skips both getStyle and setFilter.
+		applyLoadedBridgeCorridorSuppression(map, [BROOKLYN_CORRIDOR], saved)
+		expect(getStyle).toHaveBeenCalledTimes(1)
+		expect(setFilter).toHaveBeenCalledTimes(1)
 	})
 })

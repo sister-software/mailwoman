@@ -257,6 +257,34 @@ function ensureDespikeBuffers(cellCount: number): { grid: Float64Array; scratch:
 	}
 }
 
+const despikedDEMBuffers = new WeakSet<ArrayBufferLike>()
+const despikedSubarrayOffsets = new WeakMap<ArrayBufferLike, Set<number>>()
+
+function hasDespikedDEMBuffer(data: Uint32Array): boolean {
+	if (data.byteOffset === 0 && data.byteLength === data.buffer.byteLength) {
+		return despikedDEMBuffers.has(data.buffer)
+	}
+
+	return despikedSubarrayOffsets.get(data.buffer)?.has(data.byteOffset) ?? false
+}
+
+function markDespikedDEMBuffer(data: Uint32Array): void {
+	if (data.byteOffset === 0 && data.byteLength === data.buffer.byteLength) {
+		despikedDEMBuffers.add(data.buffer)
+
+		return
+	}
+
+	let offsets = despikedSubarrayOffsets.get(data.buffer)
+
+	if (!offsets) {
+		offsets = new Set()
+		despikedSubarrayOffsets.set(data.buffer, offsets)
+	}
+
+	offsets.add(data.byteOffset)
+}
+
 /**
  * Replaces isolated resampling spikes and sinkholes in a Terrarium `DEMData` buffer
  * with the median elevation of their 7x7 perimeter ring.
@@ -276,16 +304,26 @@ export function despikeTerrariumDEM(dem: TerrariumDEMLike, zoom: number, tileY: 
 		return false
 	}
 
+	if (hasDespikedDEMBuffer(dem.data)) {
+		return false
+	}
+
+	markDespikedDEMBuffer(dem.data)
+
 	const pad = Math.floor((stride - dim) / 2)
 
 	if (stride * stride > dem.data.length) return false
-
-	const bytes = new Uint8Array(dem.data.buffer, dem.data.byteOffset, dem.data.byteLength)
 
 	const threshold = Math.max(
 		DESPIKE_MIN_OVERSHOOT_METERS,
 		DESPIKE_RING_RADIUS * tileMetersPerPixel(zoom, tileY, dim) * DESPIKE_MAX_CONICAL_SLOPE
 	)
+
+	if (Number.isFinite(dem.min) && Number.isFinite(dem.max) && dem.max - dem.min <= threshold) {
+		return false
+	}
+
+	const bytes = new Uint8Array(dem.data.buffer, dem.data.byteOffset, dem.data.byteLength)
 
 	// Decode interior elevations once into reusable scratch buffers for neighbor checks.
 	const { grid, scratch } = ensureDespikeBuffers(dim * dim)

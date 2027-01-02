@@ -140,6 +140,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	#tiles = new Map<number, ResidentTreeTile>()
 	#dirtyTiles = new Set<number>()
 	#emptyAtRev = new Map<number, number>()
+	#seenLoadedTiles = new WeakSet<object>()
 	#sourceRevision = 0
 	#settledRevision = -1
 	#activeSourceID: string | null = null
@@ -418,12 +419,21 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		if (!watched) return
 
-		const canonical = event.tile?.tileID?.canonical
+		const tile = event.tile as
+			| { state?: string; tileID?: { canonical?: { z: number; x: number; y: number } } }
+			| undefined
 
-		if (canonical) {
-			for (const tile of this.#tiles.values()) {
-				if (z15TileOverlaps(tile.x, tile.y, canonical.z, canonical.x, canonical.y)) {
-					this.#dirtyTiles.add(tile.key)
+		const canonical = tile?.tileID?.canonical
+
+		if (tile && canonical) {
+			if (tile.state != null && tile.state !== "loaded") return
+
+			if (this.#seenLoadedTiles.has(tile)) return
+			this.#seenLoadedTiles.add(tile)
+
+			for (const residentTile of this.#tiles.values()) {
+				if (z15TileOverlaps(residentTile.x, residentTile.y, canonical.z, canonical.x, canonical.y)) {
+					this.#dirtyTiles.add(residentTile.key)
 				}
 			}
 
@@ -444,8 +454,6 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		}
 
 		if (event.isSourceLoaded) {
-			this.#sourceRevision++
-			this.#stagedSnapshot = null
 			this.#scheduleSync()
 		}
 	}
@@ -457,7 +465,6 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	}
 
 	#onMoveEnd = (): void => {
-		this.#stagedSnapshot = null
 		this.#scheduleSync()
 	}
 
@@ -559,8 +566,12 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			return
 		}
 
-		const center = map.getCenter()
-		const camKey = `${center.lng.toFixed(6)},${center.lat.toFixed(6)},${map.getZoom().toFixed(3)},${map.getPitch().toFixed(1)},${map.getBearing().toFixed(1)}`
+		const visibleTileKey = visible
+			.map(([x, y]) => `${x}/${y}`)
+			.toSorted()
+			.join(",")
+
+		const camKey = `${rev}|${sourceID ?? ""}|${visibleTileKey}`
 		const startMs = performance.now()
 		let snapshot: TreeStageSnapshot
 
