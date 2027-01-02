@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Render a `ComponentTag`-keyed dict into a country-localized string — the inverse of the parser.
@@ -153,7 +153,21 @@ function softSeparatorFor(opts: FormatAddressOptions): string {
  * The components consulted to decide the script, in the order they're asked, with the postcode
  * never asked because it is digits in both registers and would abstain on every input.
  */
-const SCRIPT_WITNESSES: readonly ComponentTag[] = ["street", "locality", "dependent_locality", "region", "venue"]
+const SCRIPT_WITNESSES: readonly ComponentTag[] = [
+	"street",
+	"intersection_a",
+	"intersection_b",
+	"locality",
+	"municipality",
+	"dependent_locality",
+	"district",
+	"prefecture",
+	"region",
+	"subregion",
+	"building_name",
+	"locality_unit",
+	"venue",
+]
 
 /**
  * Whether a string contains a letter written in something other than the Latin alphabet.

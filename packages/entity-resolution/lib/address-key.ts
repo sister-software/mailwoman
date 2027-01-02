@@ -21,19 +21,50 @@ import { type BlockingKey, exactKey } from "@mailwoman/match"
 
 import type { SourceRecord } from "#types"
 
+const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
+const REGION_CODE_PATTERN = /^[a-z0-9]{1,4}$/u
+
+function normalizeScope(
+	rawCountry: string | null | undefined,
+	rawRegion: string | null | undefined
+): { country?: string; region?: string } {
+	const cc = rawCountry?.trim().toLowerCase()
+
+	if (!cc || !COUNTRY_CODE_PATTERN.test(cc)) return {}
+
+	const regionInput = rawRegion?.trim().toLowerCase()
+
+	if (!regionInput) return { country: cc }
+
+	const stripped = regionInput.startsWith(`${cc}-`) ? regionInput.slice(cc.length + 1) : regionInput
+
+	if (!REGION_CODE_PATTERN.test(stripped)) return { country: cc }
+
+	return { country: cc, region: stripped }
+}
+
 /**
  * The stable address primary key for a record, or null when it isn't geocoded
- * (no coordinate means no locality cell) or includes no raw address to hash.
+ * (no coordinate means no locality cell) or includes no canonical/raw address to hash.
  *
- * The state prefix is plucked from the address when present.
+ * Prefers the resolved target-country `geocode.canonicalAddress` over caller-script `raw`
+ * so cross-script queries resolving to the same target-register address produce the same key.
+ * Validates `country` (ISO alpha-2) and `region` (`/^[a-z0-9]{1,4}$/`) before forwarding so
+ * full region names like `"California"` or `"東京都"` never cause throws.
  */
 export function recordPostalID(record: SourceRecord): PostalAddressID | null {
-	const coordinate = record.address?.geocode?.coordinate
-	const address = record.address?.raw
+	const geocode = record.address?.geocode
+	const coordinate = geocode?.coordinate
+	const address = geocode?.canonicalAddress?.trim() || record.address?.raw?.trim()
 
 	if (!coordinate || !address) return null
 
-	return createPostalAddressID({ coordinate, address })
+	const scope = normalizeScope(
+		geocode?.country ?? record.address?.components.country,
+		geocode?.region ?? record.address?.components.region
+	)
+
+	return createPostalAddressID({ coordinate, address, ...scope })
 }
 
 /**

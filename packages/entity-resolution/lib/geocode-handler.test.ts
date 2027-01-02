@@ -23,7 +23,7 @@ describe("makeGeocodeHandler", () => {
 	it("recomputes the address from raw+mapping and attaches the geocode", async () => {
 		const geocodeForIngest: GeocodeAddress = async (raw) => ({
 			components: {},
-			canonicalKey: "",
+			blockingKey: "",
 			formatted: raw.toUpperCase(),
 			geocode: null,
 			raw: null,

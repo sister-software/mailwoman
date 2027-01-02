@@ -47,11 +47,9 @@ formatAddressRow({ locality: "Paris", region: "Île-de-France", postcode: "75008
 - **`formatAddress(components, country, options?)`** (`@mailwoman/codex/address/format`) gibt standardmäßig Umschlagzeilen aus oder verbindet Zeilen gemäß der einzeiligen Konvention des jeweiligen Landes, wenn `singleLine: true` gesetzt ist. Fehlende Komponenten hinterlassen niemals überflüssige Trennzeichen, und ein unbekanntes Land gibt `""` zurück.
 - **`formatAddressRow(components, country, options?)`** (`@mailwoman/codex/address/format`) gibt die formatierte Zeichenkette zusammen mit den platzierten Komponenten, allen vom jeweiligen Länderlayout ausgelassenen `unplaced`-Tags und der gewählten Schriftreihenfolge zurück.
 - **`validateRequiredComponents(components, country, options?)`** (`@mailwoman/codex/address/validate`) prüft, ob eine Komponentenzuordnung alle Pflichtfelder des registrierten Postlayouts eines Landes erfüllt.
-- **`canonicalKey(components, options?)`** (`@mailwoman/codex/address/key`) erzeugt einen deterministischen, kleingeschriebenen und von Diakritika bereinigten Abgleichschlüssel für die Datensatzverknüpfung.
 - **`renderAddress(layout, components)`** (`@mailwoman/codex/address/render`) gibt getaggte `AddressPiece[]`-Spans für Highlighter oder benutzerdefinierte UI-Renderer zurück.
 
 ```ts
-import { canonicalKey } from "@mailwoman/codex/address/key"
 import { validateRequiredComponents } from "@mailwoman/codex/address/validate"
 
 validateRequiredComponents(
@@ -59,16 +57,6 @@ validateRequiredComponents(
 	"US"
 )
 // { status: "valid", country: "US", missing: [], ... }
-
-canonicalKey({
-	house_number: "123",
-	street: "Main",
-	street_suffix: "St",
-	locality: "Portland",
-	region: "OR",
-	postcode: "97201",
-})
-// "123|main|st|portland|or|97201"
 ```
 
 ## Länderspezifische Referenztabellen
@@ -107,4 +95,4 @@ Die Grundstrukturen der Adresszeilen stammen aus Googles [libaddressinput](https
 
 ## Lizenz
 
-Doppellizenziert unter `AGPL-3.0-only OR LicenseRef-Commercial`. Eine kommerzielle Lizenz entbindet von den AGPL-Verpflichtungen zur Quellcode-Weitergabe — siehe [mailwoman.post/license](https://mailwoman.post/license).
+Lizenziert unter `Apache-2.0` (siehe [`LICENSE`](./LICENSE) und [`NOTICE`](./NOTICE)).

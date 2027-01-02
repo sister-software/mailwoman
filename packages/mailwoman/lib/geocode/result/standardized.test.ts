@@ -2906,3 +2906,13 @@ describe("buildStandardizedProjection", () => {
 		).toBe(true)
 	})
 })
+
+describe("Phase 3.4 ComponentTag coverage", () => {
+	it("treats intersection_a/b, cedex, and JP/CN block tags consistently", () => {
+		expect(fieldsSemanticallyDiffer("municipality", "Shibuya-ku", "shibuya ku", "JP", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("district", "Xinyi", "Xinyi", "TW", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("prefecture", "東京都", "東京都", "JP", null)).toBe(false)
+		expect(fieldsSemanticallyDiffer("cedex", "CEDEX 01", "CEDEX 02", "FR", null)).toBe(true)
+		expect(fieldsSemanticallyDiffer("intersection_a", "Main St", "Main St", "US", null)).toBe(false)
+	})
+})

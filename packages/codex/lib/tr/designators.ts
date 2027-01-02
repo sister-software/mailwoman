@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Turkish postal designators: the delivery service, premise, sub-premise, floor,
@@ -14,10 +14,9 @@
  * @see {@link https://en.wiktionary.org/wiki/yakın Wiktionary: yakın}
  */
 
-import type { PostalDesignatorRow, PostalDesignatorTable } from "#designators/concepts"
+import { type PostalDesignatorRow, type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
 
 const UPU_SOURCE = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/turEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 
 const turkish = { script: "Latn", language: "tr" } as const satisfies Pick<PostalDesignatorRow, "script" | "language">
 

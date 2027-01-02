@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The designators an Italian address uses: the casella postale and fermo posta, the staircase
@@ -26,18 +26,13 @@ import {
 	designatorRowsFromLevels,
 	type PostalDesignatorRow,
 	type PostalDesignatorTable,
+	WIKTIONARY,
+	LEVEL_LEXICON_SOURCE,
 } from "#designators/concepts"
+import { IT_LATN_DESIGNATORS } from "#designators/language-lexicons"
 import { IT_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 import { IT_CASELLA_POSTALE_RULES, IT_POSTA_REGISTRATA_CITATION } from "#it/casella-postale"
 import { IT_UNIT_LINE_RULES } from "#it/unit-line"
-
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
-
-const composedFrom = (near: string, pronoun: string) =>
-	`composed from the ${near} row and the first-person pronoun (Wiktionary ${WIKTIONARY}${pronoun})`
-
-const LEVEL_LEXICON =
-	"packages/codex/lib/designators/level-semantics.ts, common building usage with no published authority"
 
 const IT = { script: "Latn", language: "it" } as const
 
@@ -94,24 +89,10 @@ export const IT_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 		// Staircase and door, from the building line.
 		...lineRows,
 		// Floors.
-		...designatorRowsFromLevels(IT_LEVEL_DESIGNATORS, { ...IT, source: LEVEL_LEXICON }),
+		...designatorRowsFromLevels(IT_LEVEL_DESIGNATORS, { ...IT, source: LEVEL_LEXICON_SOURCE }),
 		// Relation words in a query.
-		{
-			...IT,
-			spelling: "vicino a",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}vicino`,
-		},
-		{
-			...IT,
-			spelling: "accanto a",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}accanto`,
-		},
+		IT_LATN_DESIGNATORS.near_vicino_a!,
+		IT_LATN_DESIGNATORS.beside_accanto_a!,
 		// Premise.
 		{
 			...IT,
@@ -121,22 +102,8 @@ export const IT_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			concept: "building",
 			source: `${WIKTIONARY}building#Translations`,
 		},
-		{
-			...IT,
-			spelling: "di fronte a",
-			abbreviations: [],
-			position: "prefix",
-			concept: "opposite",
-			source: `${WIKTIONARY}opposite#Translations`,
-		},
+		IT_LATN_DESIGNATORS.opposite_di_fronte_a!,
 		// Near the asker.
-		{
-			...IT,
-			spelling: "vicino a me",
-			abbreviations: [],
-			position: "standalone",
-			concept: "near_asker",
-			source: composedFrom("vicino a", "me"),
-		},
+		IT_LATN_DESIGNATORS.near_asker_vicino_a_me!,
 	],
 }

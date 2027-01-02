@@ -156,7 +156,7 @@ export async function generateOfficialLanguages(
 		})
 		.join("\n")
 
-	const header = `${spdxHeaderText(SourceHeaderSyntax.Slash)}/**
+	const header = `${spdxHeaderText(SourceHeaderSyntax.Slash, "packages/codex/lib/country/official-languages.ts")}/**
  *   generated — do not edit by hand. Official languages per ISO 3166-1 territory, derived from
  *   Unicode CLDR ${cldrVersion} supplemental territoryInfo (\`_officialStatus\`). \`official\` merges
  *   CLDR's \`official\` + \`de_facto_official\`; \`regional\` is \`official_regional\` (kept separate —

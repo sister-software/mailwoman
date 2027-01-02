@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * Deterministic multilingual script and orthographic folds shared by address normalization,
@@ -28,9 +28,19 @@ export const NON_NFKD_LATIN_FOLDS: Readonly<Record<string, string>> = {
 	Ł: "L",
 	ß: "ss",
 	ẞ: "SS",
+	þ: "th",
+	Þ: "TH",
+	ħ: "h",
+	Ħ: "H",
+	ŧ: "t",
+	Ŧ: "T",
+	ŋ: "n",
+	Ŋ: "N",
+	ĳ: "ij",
+	Ĳ: "IJ",
 }
 
-const NON_NFKD_LATIN_RE = /[øØæÆœŒıđĐðÐłŁßẞ]/gu
+const NON_NFKD_LATIN_RE = /[øØæÆœŒıđĐðÐłŁßẞþÞħĦŧŦŋŊĳĲ]/gu
 
 /**
  * Folds Latin characters that NFKD decomposition leaves intact (`ø`, `æ`, `œ`, `ı`, `đ`, `ð`, `ł`, `ß`).

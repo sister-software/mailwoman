@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The designators a French address uses: delivery services, premise and sub-premise words,
@@ -24,7 +24,9 @@ import {
 	designatorRowsFromLevels,
 	type PostalDesignatorRow,
 	type PostalDesignatorTable,
+	LEVEL_LEXICON_SOURCE,
 } from "#designators/concepts"
+import { FR_LATN_DESIGNATORS } from "#designators/language-lexicons"
 import { FR_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 import { FR_UNIT_LINE_RULES } from "#fr/unit-line"
 
@@ -33,14 +35,6 @@ const UPU_FRANCE = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addres
 
 const SP_8855 =
 	"https://lastation.laposte.fr/sites/p8_u1/files/2026-07/SP8855-Volume%202_V1.14%20-%20Adressage%20des%20plis.pdf"
-
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
-
-const composedFrom = (near: string, pronoun: string) =>
-	`composed from the ${near} row and the first-person pronoun (Wiktionary ${WIKTIONARY}${pronoun})`
-
-const LEVEL_LEXICON =
-	"packages/codex/lib/designators/level-semantics.ts, common building usage with no published authority"
 
 const FR = { script: "Latn", language: "fr" } as const
 
@@ -174,7 +168,7 @@ export const FR_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: LA_POSTE_ABBREVIATIONS,
 		},
 		// Floors: the shared lexicon, then the abbreviation La Poste lists that the lexicon lacks.
-		...designatorRowsFromLevels(FR_LEVEL_DESIGNATORS, { ...FR, source: LEVEL_LEXICON }),
+		...designatorRowsFromLevels(FR_LEVEL_DESIGNATORS, { ...FR, source: LEVEL_LEXICON_SOURCE }),
 		{
 			...FR,
 			spelling: "ETG",
@@ -193,46 +187,11 @@ export const FR_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: SP_8855,
 		},
 		// Relation words in a query.
-		{
-			...FR,
-			spelling: "près de",
-			abbreviations: [],
-			position: "prefix",
-			concept: "near",
-			source: `${WIKTIONARY}près_de`,
-		},
-		{
-			...FR,
-			spelling: "à côté de",
-			abbreviations: [],
-			position: "prefix",
-			concept: "beside",
-			source: `${WIKTIONARY}à_côté_de`,
-		},
-		{
-			...FR,
-			spelling: "en face de",
-			abbreviations: [],
-			position: "prefix",
-			concept: "opposite",
-			source: `${WIKTIONARY}en_face_de`,
-		},
-		{
-			...FR,
-			spelling: "dans",
-			abbreviations: [],
-			position: "prefix",
-			concept: "in",
-			source: `${WIKTIONARY}dans`,
-		},
+		FR_LATN_DESIGNATORS.near_pres_de!,
+		FR_LATN_DESIGNATORS.beside_a_cote_de!,
+		FR_LATN_DESIGNATORS.opposite_en_face_de!,
+		FR_LATN_DESIGNATORS.in_dans!,
 		// Near the asker.
-		{
-			...FR,
-			spelling: "près de moi",
-			abbreviations: [],
-			position: "standalone",
-			concept: "near_asker",
-			source: composedFrom("près de", "moi"),
-		},
+		FR_LATN_DESIGNATORS.near_asker_pres_de_moi!,
 	],
 }

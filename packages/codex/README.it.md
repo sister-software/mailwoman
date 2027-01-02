@@ -47,11 +47,9 @@ formatAddressRow({ locality: "Paris", region: "Île-de-France", postcode: "75008
 - **`formatAddress(components, country, options?)`** (`@mailwoman/codex/address/format`) produce righe da busta per impostazione predefinita oppure unisce le righe secondo la convenzione su singola riga di ciascun paese quando è impostato `singleLine: true`. I componenti mancanti non lasciano mai separatori superflui e un paese sconosciuto restituisce `""`.
 - **`formatAddressRow(components, country, options?)`** (`@mailwoman/codex/address/format`) restituisce la stringa formattata insieme ai componenti posizionati, agli eventuali tag `unplaced` omessi dal layout del paese e all'ordine di scrittura selezionato.
 - **`validateRequiredComponents(components, country, options?)`** (`@mailwoman/codex/address/validate`) verifica se una mappa di componenti soddisfa tutti i campi obbligatori del layout postale registrato per un paese.
-- **`canonicalKey(components, options?)`** (`@mailwoman/codex/address/key`) genera una chiave di confronto deterministica, in minuscolo e priva di diacritici per il collegamento di record.
 - **`renderAddress(layout, components)`** (`@mailwoman/codex/address/render`) restituisce segmenti `AddressPiece[]` etichettati per evidenziatori o renderer UI personalizzati.
 
 ```ts
-import { canonicalKey } from "@mailwoman/codex/address/key"
 import { validateRequiredComponents } from "@mailwoman/codex/address/validate"
 
 validateRequiredComponents(
@@ -59,16 +57,6 @@ validateRequiredComponents(
 	"US"
 )
 // { status: "valid", country: "US", missing: [], ... }
-
-canonicalKey({
-	house_number: "123",
-	street: "Main",
-	street_suffix: "St",
-	locality: "Portland",
-	region: "OR",
-	postcode: "97201",
-})
-// "123|main|st|portland|or|97201"
 ```
 
 ## Tabelle di riferimento per paese
@@ -107,4 +95,4 @@ Gli scheletri delle righe di indirizzo derivano da [libaddressinput](https://git
 
 ## Licenza
 
-Doppia licenza `AGPL-3.0-only OR LicenseRef-Commercial`. La licenza commerciale solleva dagli obblighi di condivisione del codice sorgente previsti dall'AGPL — vedere [mailwoman.post/license](https://mailwoman.post/license).
+Concesso in licenza `Apache-2.0` (vedere [`LICENSE`](./LICENSE) e [`NOTICE`](./NOTICE)).

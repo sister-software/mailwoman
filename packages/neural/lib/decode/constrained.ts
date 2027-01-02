@@ -8,12 +8,8 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import {
-	expandSaintAbbreviation,
-	foldArabicPersian,
-	foldJapaneseVariants,
-	foldLatinNonNFKD,
-} from "@mailwoman/codex/names/script-folds"
+import { foldMultilingualKey } from "@mailwoman/codex/names/normalize"
+import { expandSaintAbbreviation } from "@mailwoman/codex/names/script-folds"
 
 import { viterbi, type ViterbiInput } from "#decode/viterbi"
 import { STAGE2_BIO_LABELS } from "#labels"
@@ -190,16 +186,11 @@ function foldForConstrainedTokenMatch(text: string): string {
 		return foldASCIIForConstrainedMatch(cleaned)
 	}
 
-	const expanded = expandSaintAbbreviation(cleaned.normalize("NFKC"))
-	const folded = foldJapaneseVariants(foldArabicPersian(foldLatinNonNFKD(expanded)))
-
-	return folded
-		.normalize("NFKD")
-		.replaceAll(/[\u0300-\u036F]/gu, "")
-		.toLowerCase()
-		.replaceAll(/[^\p{L}\p{N}\s]+/gu, " ")
-		.replaceAll(/\s+/gu, " ")
-		.trim()
+	return foldMultilingualKey(cleaned, {
+		expandSaint: true,
+		hanMode: "japanese",
+		stripPunctuation: true,
+	})
 }
 
 function prepareCandidateFields(candidateFields: ConstrainedDecodeFields): PreparedCandidateField[] {

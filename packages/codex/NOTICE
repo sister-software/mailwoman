@@ -1,0 +1,43 @@
+@mailwoman/codex
+Copyright (c) Teffen Ellis and Mailwoman contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This package compiles and distributes postal formatting rules, layout metadata,
+designator lexicons, script folds, and reference tables derived from or informed
+by the following open datasets and public standards:
+
+1. GeoNames countryInfo.txt
+   Source: https://download.geonames.org/export/dump/countryInfo.txt
+   License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+   Terms: https://www.geonames.org/export/
+   Attribution: GeoNames (population estimates in lib/country/population.ts).
+
+2. OpenCC (Open Chinese Convert)
+   Source: https://github.com/BYVoid/OpenCC
+   License: Apache License, Version 2.0 (Apache-2.0)
+   Attribution: BYVoid and OpenCC contributors (Traditional/Simplified Chinese character folds).
+
+3. Korea Ministry of the Interior and Safety (MOIS) / juso.go.kr
+   Source: https://business.juso.go.kr/
+   License: Korea Open Government License (KOGL) Type 1 (Attribution)
+   Attribution: Ministry of the Interior and Safety, Republic of Korea (road-name address rules).
+
+4. Japan Post KEN_ALL Postal Code & Address Conventions
+   Source: https://www.post.japanpost.jp/zipcode/dl/kogaki-zip.html
+   Attribution: Japan Post Co., Ltd. (Japanese postal addressing conventions).
+
+5. Google libaddressinput
+   Source: https://github.com/google/libaddressinput
+   License: Apache License, Version 2.0 (Apache-2.0)
+   Attribution: Google LLC (address format skeletons and postal-code patterns).
+
+6. Unicode CLDR (supplemental territoryInfo, likelySubtags)
+   Source: https://cldr.unicode.org/
+   License: Unicode License v3 (Unicode-3.0)
+   Attribution: Unicode, Inc. (official languages and writing systems).
+
+7. Universal Postal Union (UPU) S42 & National Postal Standards
+   Source: https://www.upu.int/ (UPU S42), USPS Publication 28, La Poste AFNOR NF Z 10-011,
+   Deutsche Post DIN 5008, Royal Mail PAF format specifications, Canada Post Addressing Guidelines.
+   Publicly documented postal addressing specifications and factual abbreviations.

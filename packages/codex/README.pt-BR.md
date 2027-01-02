@@ -47,11 +47,9 @@ formatAddressRow({ locality: "Paris", region: "Île-de-France", postcode: "75008
 - **`formatAddress(components, country, options?)`** (`@mailwoman/codex/address/format`) renderiza linhas de envelope por padrão ou une as linhas segundo a convenção de linha única de cada país quando `singleLine: true` é definido. Componentes ausentes nunca deixam separadores sobrando, e um país desconhecido retorna `""`.
 - **`formatAddressRow(components, country, options?)`** (`@mailwoman/codex/address/format`) retorna a string formatada juntamente com os componentes posicionados, quaisquer tags `unplaced` omitidas pelo layout daquele país e a ordem de escrita escolhida.
 - **`validateRequiredComponents(components, country, options?)`** (`@mailwoman/codex/address/validate`) verifica se um mapa de componentes atende a todos os campos obrigatórios do layout postal registrado de um país.
-- **`canonicalKey(components, options?)`** (`@mailwoman/codex/address/key`) gera uma chave de correspondência determinística, em minúsculas e sem diacríticos para vinculação de registros.
 - **`renderAddress(layout, components)`** (`@mailwoman/codex/address/render`) retorna trechos `AddressPiece[]` marcados para destacadores ou renderizadores de interface personalizados.
 
 ```ts
-import { canonicalKey } from "@mailwoman/codex/address/key"
 import { validateRequiredComponents } from "@mailwoman/codex/address/validate"
 
 validateRequiredComponents(
@@ -59,16 +57,6 @@ validateRequiredComponents(
 	"US"
 )
 // { status: "valid", country: "US", missing: [], ... }
-
-canonicalKey({
-	house_number: "123",
-	street: "Main",
-	street_suffix: "St",
-	locality: "Portland",
-	region: "OR",
-	postcode: "97201",
-})
-// "123|main|st|portland|or|97201"
 ```
 
 ## Tabelas de referência por país
@@ -107,4 +95,4 @@ Os esqueletos de linhas de endereço derivam do [libaddressinput](https://github
 
 ## Licença
 
-Licenciamento duplo sob `AGPL-3.0-only OR LicenseRef-Commercial`. O licenciamento comercial dispensa as obrigações de compartilhamento de código-fonte da AGPL — veja [mailwoman.post/license](https://mailwoman.post/license).
+Licenciado sob `Apache-2.0` (veja [`LICENSE`](./LICENSE) e [`NOTICE`](./NOTICE)).

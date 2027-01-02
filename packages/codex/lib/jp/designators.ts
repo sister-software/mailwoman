@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Japan designators: the delivery service, premise, sub-premise, floor, block-numbering
@@ -19,13 +19,17 @@
  * @see {@link https://en.wiktionary.org/wiki/私 Wiktionary 私}
  */
 
-import { designatorRowsFromLevels, type PostalDesignatorRow, type PostalDesignatorTable } from "#designators/concepts"
+import {
+	designatorRowsFromLevels,
+	type PostalDesignatorRow,
+	type PostalDesignatorTable,
+	WIKTIONARY,
+} from "#designators/concepts"
 import { JA_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 
 import { JP_BLOCK_MARKERS } from "./address-unit.ts"
 
 const UPU_JAPAN = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/jpnEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 
 const BLOCK_MARKER_SOURCE: Record<(typeof JP_BLOCK_MARKERS)[number], string> = {
 	丁目: UPU_JAPAN,

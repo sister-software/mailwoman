@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Per-address-system postal reference data and branded types.
  *
  *   Each address system (the USPS for the United States, La Poste for France, Deutsche Post for Germany
  *   and others) has its own conventions for a postcode, a street suffix or a unit designator.
- *   This package is the shared, dependency-free home for that reference knowledge,
+ *   This package is the shared, Apache-2.0 home for that reference knowledge
+ *   (depending only on `@mailwoman/registry`, `spliterator`, and `type-fest`),
  *   kept apart from the tokenizer and solver in `@mailwoman/core`.
  */
 
@@ -24,11 +25,11 @@ export {
 	STANDARDIZATION_ISSUE_CODES,
 	StandardizationIssueCode,
 	standardizeComponents,
-	type StandardizationChange,
 	type StandardizationIssue,
 	type StandardizeComponentsOptions,
 	type StandardizedAddress,
 } from "#address/standardize"
+export type { StandardizationChange } from "#address/standardize/shared"
 
 export * from "#labels/street/abbreviations"
 export * from "#component"

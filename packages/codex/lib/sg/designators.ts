@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Singapore designators in English, Chinese and Malay: the block, the `#floor-unit` number
@@ -17,10 +17,10 @@
  * @see {@link https://en.wiktionary.org/wiki/saya Wiktionary saya}
  */
 
-import type { PostalDesignatorTable } from "#designators/concepts"
+import { type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
+import { EN_LATN_DESIGNATORS, MS_LATN_DESIGNATORS, ZH_HANS_DESIGNATORS } from "#designators/language-lexicons"
 
 const UPU_SINGAPORE = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/sgpEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 
 /**
  * Singapore's designator rows, each carrying the published list it was checked against.
@@ -55,42 +55,10 @@ export const SG_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "en",
 			source: UPU_SINGAPORE,
 		},
-		{
-			spelling: "附近",
-			abbreviations: [],
-			script: "Hans",
-			position: "suffix",
-			concept: "near",
-			language: "zh",
-			source: `${WIKTIONARY}附近`,
-		},
-		{
-			spelling: "旁边",
-			abbreviations: [],
-			script: "Hans",
-			position: "suffix",
-			concept: "beside",
-			language: "zh",
-			source: `${WIKTIONARY}旁边`,
-		},
-		{
-			spelling: "对面",
-			abbreviations: [],
-			script: "Hans",
-			position: "suffix",
-			concept: "opposite",
-			language: "zh",
-			source: `${WIKTIONARY}对面`,
-		},
-		{
-			spelling: "dekat",
-			abbreviations: [],
-			script: "Latn",
-			position: "prefix",
-			concept: "near",
-			language: "ms",
-			source: `${WIKTIONARY}dekat`,
-		},
+		ZH_HANS_DESIGNATORS.near!,
+		ZH_HANS_DESIGNATORS.beside!,
+		ZH_HANS_DESIGNATORS.opposite!,
+		MS_LATN_DESIGNATORS.near_dekat!,
 		{
 			spelling: "邮政信箱",
 			abbreviations: [],
@@ -100,41 +68,9 @@ export const SG_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "zh",
 			source: `${WIKTIONARY}post_office_box#Translations`,
 		},
-		{
-			spelling: "near",
-			abbreviations: [],
-			script: "Latn",
-			position: "prefix",
-			concept: "near",
-			language: "en",
-			source: `${WIKTIONARY}near#Translations`,
-		},
-		{
-			spelling: "near me",
-			abbreviations: [],
-			script: "Latn",
-			position: "standalone",
-			concept: "near_asker",
-			language: "en",
-			source: `composed from the near row and the first-person pronoun (Wiktionary ${WIKTIONARY}me)`,
-		},
-		{
-			spelling: "我附近",
-			abbreviations: [],
-			script: "Hans",
-			position: "standalone",
-			concept: "near_asker",
-			language: "zh",
-			source: `composed from the near row and the first-person pronoun (Wiktionary ${WIKTIONARY}我)`,
-		},
-		{
-			spelling: "dekat saya",
-			abbreviations: [],
-			script: "Latn",
-			position: "standalone",
-			concept: "near_asker",
-			language: "ms",
-			source: `composed from the near row and the first-person pronoun (Wiktionary ${WIKTIONARY}saya)`,
-		},
+		EN_LATN_DESIGNATORS.near_near_3!,
+		EN_LATN_DESIGNATORS.near_asker_near_me!,
+		ZH_HANS_DESIGNATORS.near_asker!,
+		MS_LATN_DESIGNATORS.near_asker_dekat_saya!,
 	],
 }

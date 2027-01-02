@@ -179,7 +179,15 @@ export function isBareVenueResult(result: GeocodeResult): boolean {
 		result.components.subregion?.trim() ||
 		result.components.region?.trim() ||
 		result.components.postcode?.trim() ||
-		result.components.country?.trim()
+		result.components.country?.trim() ||
+		result.components.prefecture?.trim() ||
+		result.components.municipality?.trim() ||
+		result.components.district?.trim() ||
+		result.components.block?.trim() ||
+		result.components.sub_block?.trim() ||
+		result.components.building_number?.trim() ||
+		result.components.building_name?.trim() ||
+		result.components.locality_unit?.trim()
 	)
 
 	return !hasGeographicQualifier
@@ -420,6 +428,12 @@ export function canPromoteAdminConfirmToFix(params: {
 		inputDict.street_prefix?.trim() ||
 		inputDict.street_prefix_particle?.trim() ||
 		inputDict.street_suffix?.trim() ||
+		inputDict.intersection_a?.trim() ||
+		inputDict.intersection_b?.trim() ||
+		inputDict.building_number?.trim() ||
+		inputDict.building_name?.trim() ||
+		inputDict.block?.trim() ||
+		inputDict.sub_block?.trim() ||
 		result.house_number?.trim() ||
 		inputDict.house_number?.trim() ||
 		result.unit?.trim() ||

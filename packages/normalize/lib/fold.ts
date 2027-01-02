@@ -5,12 +5,7 @@
  * @file Match-key folds: the loss-y transforms a comparison applies to both sides.
  */
 
-import {
-	decomposeHangulJamo,
-	foldArabicPersian,
-	foldJapaneseVariants,
-	foldLatinNonNFKD,
-} from "@mailwoman/codex/names/script-folds"
+import { foldMultilingualKey as codexFoldMultilingualKey } from "@mailwoman/codex/names/normalize"
 
 /**
  * Lower-case, whitespace runs collapsed to one space, ends trimmed.
@@ -40,11 +35,6 @@ export function foldNFKCWhitespace(input: string): string {
 	return input.normalize("NFKC").toLocaleLowerCase().replaceAll(/\s+/gu, " ").trim()
 }
 
-const ARABIC_SCRIPT_RE = /[\u0600-\u06FF]/u
-const HANGUL_SCRIPT_RE = /[\uAC00-\uD7A3]/u
-const JAPANESE_OR_HAN_RE = /[\u3040-\u30FF\u4E00-\u9FFF\u3400-\u4DBF]/u
-const LATIN_RUN_RE = /\p{Script=Latin}+/gu
-
 /**
  * Options for {@link foldMultilingualKey}.
  *
@@ -69,21 +59,5 @@ export interface FoldMultilingualKeyOptions {
  * @public
  */
 export function foldMultilingualKey(input: string, options: FoldMultilingualKeyOptions = {}): string {
-	let text = input.normalize("NFKC")
-
-	if (ARABIC_SCRIPT_RE.test(text)) {
-		text = foldArabicPersian(text)
-	}
-
-	if (JAPANESE_OR_HAN_RE.test(text)) {
-		text = foldJapaneseVariants(text)
-	}
-
-	text = text.replaceAll(LATIN_RUN_RE, (run) => stripCombiningMarks(foldLatinNonNFKD(run)))
-
-	if (options.decomposeHangul && HANGUL_SCRIPT_RE.test(text)) {
-		text = decomposeHangulJamo(text)
-	}
-
-	return foldCaseWhitespace(text)
+	return codexFoldMultilingualKey(input, options)
 }

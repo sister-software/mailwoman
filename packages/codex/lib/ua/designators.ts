@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Ukrainian postal designators: the premise, sub-premise, floor and relation
@@ -18,10 +18,9 @@
  * @see {@link https://en.wikipedia.org/wiki/Numero_sign Wikipedia: Numero sign}
  */
 
-import type { PostalDesignatorRow, PostalDesignatorTable } from "#designators/concepts"
+import { type PostalDesignatorRow, type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
 
 const UPU_SOURCE = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/ukrEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 
 const ukrainian = { script: "Cyrl", language: "uk" } as const satisfies Pick<PostalDesignatorRow, "script" | "language">
 

@@ -167,8 +167,21 @@ export function diffStandardizedFields(params: {
 		const isVerifiedByRecord =
 			basis === "address_point" &&
 			(tag === "street" ||
+				tag === "street_prefix" ||
+				tag === "street_prefix_particle" ||
+				tag === "street_suffix" ||
 				tag === "house_number" ||
 				tag === "locality" ||
+				tag === "dependent_locality" ||
+				tag === "municipality" ||
+				tag === "district" ||
+				tag === "prefecture" ||
+				tag === "block" ||
+				tag === "sub_block" ||
+				tag === "building_number" ||
+				tag === "building_name" ||
+				tag === "locality_unit" ||
+				tag === "cedex" ||
 				tag === "region" ||
 				tag === "postcode" ||
 				(tag === "unit" && unitVerified))

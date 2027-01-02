@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The shared concept list and row shape for the words an address uses to mark a part of
@@ -19,6 +19,34 @@
  */
 
 import type { LevelDesignatorKind, LevelDesignatorRow } from "#designators/level-semantics"
+
+/**
+ * Shared Wiktionary URL prefix used across designator source citations.
+ */
+export const WIKTIONARY = "https://en.wiktionary.org/wiki/"
+
+/**
+ * Shared source citation for rows projected from `level-semantics.ts`.
+ */
+export const LEVEL_LEXICON_SOURCE =
+	"packages/codex/lib/designators/level-semantics.ts, common building usage with no published authority"
+
+/**
+ * Builds the standard citation for a `near_asker` row composed from a `near` expression and a pronoun.
+ */
+export function composedNearAskerSource(near: string, pronoun: string): string {
+	return `composed from the ${near} row and the first-person pronoun (Wiktionary ${WIKTIONARY}${pronoun})`
+}
+
+/**
+ * Constructs a {@linkcode PostalDesignatorRow} from a `(script, language)` context and row fields.
+ */
+export function makeDesignatorRow(
+	context: Pick<PostalDesignatorRow, "script" | "language">,
+	row: Omit<PostalDesignatorRow, "script" | "language">
+): PostalDesignatorRow {
+	return { ...context, ...row }
+}
 
 /**
  * The concepts a designator maps to, grouped by class.

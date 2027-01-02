@@ -12,7 +12,7 @@ function clinic(
 	id: string,
 	given: string,
 	family: string,
-	canonicalKey: string,
+	blockingKey: string,
 	latitude: number,
 	longitude: number,
 	formatted?: string
@@ -28,7 +28,7 @@ function clinic(
 		raw: null,
 		address: {
 			components: {},
-			canonicalKey,
+			blockingKey,
 			formatted: formatted ?? null,
 			raw: null,
 			geocode: {
@@ -113,7 +113,7 @@ function coLocated(id: string, given: string, family: string): SourceRecord {
 		raw: null,
 		address: {
 			components: {},
-			canonicalKey: "100 plaza dr",
+			blockingKey: "100 plaza dr",
 			raw: "100 Plaza Dr, Houston, TX",
 			formatted: "100 Plaza Dr, Houston, TX",
 			geocode: {

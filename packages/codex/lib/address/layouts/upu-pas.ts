@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * Layouts read from UPU's Postal Addressing Systems compendium, one description per member country.
@@ -144,12 +144,7 @@ ${country}`
 export const UPU_PAS_ADDRESS_LAYOUTS: Readonly<Record<string, AddressLayout>> = {
 	// MR.
 	// OMAR HUSSAIN / PO BOX 111 / DUBAI / UNITED ARAB EMIRATES.
-	AE: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	AE: NUMBER_FIRST_LOCALITY,
 
 	// addressee / premise number + thoroughfare name (16, Ziarat-e-Abolfazl St) / locality
 	// (Murad Khani) / postcode + province (100208 KABUL) / country.
@@ -173,12 +168,7 @@ ${country}`,
 
 	// Sr.
 	// Jõao Pembele / Rua Frederik Engels 92 – 7 o / LUANDA / ANGOLA.
-	AO: addr`${attention}
-${venue}
-${numberLastStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	AO: NUMBER_LAST_LOCALITY,
 
 	// SIGNUM SRL / JUAN LOPEZ / street name and number (SAN MARTIN 230) / floor + department
 	// (PISO 4 DPTO. A) / postcode + locality (Y5900FNF VILLA MARIA) / ARGENTINA.
@@ -191,12 +181,7 @@ ${country}`,
 
 	// addressee / premises (Sun Plaza Suite 110) / thoroughfare + no of thoroughfare
 	// (L.G. Smith Boulevard #160) / locality (ORANJESTAD) / country.
-	AW: addr`${attention}
-${venue}
-${numberLastStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	AW: NUMBER_LAST_LOCALITY,
 
 	// addressee / street + premises (Rashid Behbudov küç. 55) / postcode + locality (AZ1014 Baku) / country.
 	// The rural example prints subprovince (Babək rayonu) and province below.
@@ -228,12 +213,7 @@ ${region}
 ${country}`,
 
 	// addressee / P.O. box number (10 BP 648) / locality (COTONOU) / telephone number / country.
-	BJ: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	BJ: NUMBER_FIRST_LOCALITY,
 
 	// addressee / unit/apt. name or number (Upper Apt # 1) / street n° and name
 	// (9 Leafy Lane) / parish name + postcode (SMITH'S FL 07) / BERMUDA.
@@ -245,12 +225,7 @@ ${locality} ${postcode}
 ${country}`,
 
 	// title / addressee / street + house number (CALLE AZURDUY 158) / locality (SUCRE) / country.
-	BO: addr`${attention}
-${venue}
-${numberLastStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	BO: NUMBER_LAST_LOCALITY,
 
 	// Mr. Jessel Monique Lauriano / C Street Apt 2 / KINGS PARK, BELIZE CITY /
 	// BELIZE C.A. `Use comma to separate area by city`.
@@ -271,20 +246,10 @@ ${postcode} ${region}
 ${country}`,
 
 	// addressee / mailee / telephone / organization / p.o. box (BP 729) / locality (BANGUI) / country.
-	CF: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	CF: NUMBER_FIRST_LOCALITY,
 
 	// M. Joseph Mbemba / 12, rue Kakamoueka / BRAZZAVILLE / CONGO (REP.).
-	CG: addr`${attention}
-${venue}
-${numberFirstCommaStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	CG: NUMBER_FIRST_COMMA_LOCALITY,
 
 	// organisation / street, locality (Maire Nui Drive, Avarua) / island (RAROTONGA) / country.
 	CK: addr`${attention}
@@ -296,12 +261,7 @@ ${region}
 ${country}`,
 
 	// M. Pierre Marie / BP 6000 / YAOUNDE / CAMEROON.
-	CM: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	CM: NUMBER_FIRST_LOCALITY,
 
 	// addressee / street + premises / sub-locality (Alqueria La Fragua) / locality +
 	// postcode (Localidad de Kennedy 110841) / province (BOGOTA D.C.).
@@ -342,12 +302,7 @@ ${region}
 ${country}`,
 
 	// addressee / thoroughfare + premises (Kaya Muizenberg 5) / locality (WILLEMSTAD) / country.
-	CW: addr`${attention}
-${venue}
-${numberLastStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	CW: NUMBER_LAST_LOCALITY,
 
 	// addressee / street name, house number, floor, district (Kastanievej 15, 2, Agerskov)
 	// / postcode + locality (8660 SKANDERBORG) / country.
@@ -358,29 +313,14 @@ ${postcode} ${locality}
 ${country}`,
 
 	// Mr. Alvin Thomas / Bay Front / ROSEAU / DOMINICA.
-	DM: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	DM: NUMBER_FIRST_LOCALITY,
 
 	// Mr. Samuel Habte / Awet Street 4 / ASMARA / ERITREA.
-	ER: addr`${attention}
-${venue}
-${numberLastStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	ER: NUMBER_LAST_LOCALITY,
 
 	// MR.
 	// JOHN DAVID / 14 VIRIA STREET / VATUWAQA / town name (SUVA) / FIJI.
-	FJ: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	FJ: NUMBER_FIRST_LOCALITY,
 
 	// addressee / delivery information and locality / postcode and delivery office (05 TCHIBANGA 01) / GABON.
 	GA: addr`${attention}
@@ -391,12 +331,7 @@ ${postcode} ${locality}
 ${country}`,
 
 	// addressee / village (Woburn) / municipality (ST. GEORGE'S) / island + region.
-	GD: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	GD: NUMBER_FIRST_LOCALITY,
 
 	// addressee / n° of thoroughfare + thoroughfare (No. 7 Asafoatse Nettey Road) / post
 	// office + digital address (Accra-Central GA-183-8164) / region (GREATER ACCRA) / country.
@@ -419,12 +354,7 @@ ${postcode}
 ${country}`,
 
 	// Mr. A. Ceesay / 21 Liberation Avenue / BANJUL / GAMBIA.
-	GM: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	GM: NUMBER_FIRST_LOCALITY,
 
 	// addressee / organization / premises (Portal 5, puerta 29) / province + sub-province +
 	// locality (BIOKO NORTE, MALABO, REBOLA) / country.
@@ -526,12 +456,7 @@ ${region}
 ${country}`,
 
 	// M. Pierre Simon / B.P. 3425 / KIGALI / RWANDA.
-	RW: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${country}`,
+	RW: NUMBER_FIRST_LOCALITY,
 
 	// addressee / village (Vaticano) / name of island + postcode (Butaritari KI0102) /
 	// country. addressee / P.O. box number (PO Box 487) / delivery post office (Betio)

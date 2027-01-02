@@ -47,11 +47,9 @@ formatAddressRow({ locality: "Paris", region: "Île-de-France", postcode: "75008
 - **`formatAddress(components, country, options?)`**（`@mailwoman/codex/address/format`）は、デフォルトでは封筒向けの複数行で出力し、`singleLine: true` を指定すると各国・地域の 1 行表記ルールで結合します。欠損コンポーネントがあっても余分な区切り文字を残さず、未対応の国では `""` を返します。
 - **`formatAddressRow(components, country, options?)`**（`@mailwoman/codex/address/format`）は、フォーマット済み文字列に加えて、配置されたコンポーネント、その国のレイアウトで省略された `unplaced` タグ、および選択された文字体系順を返します。
 - **`validateRequiredComponents(components, country, options?)`**（`@mailwoman/codex/address/validate`）は、コンポーネントマップが登録済み郵便レイアウトの必須項目をすべて満たしているか検証します。
-- **`canonicalKey(components, options?)`**（`@mailwoman/codex/address/key`）は、レコード名寄せ向けに決定的で小文字化・ダイアクリティカルマーク除去済みの照合キーを生成します。
 - **`renderAddress(layout, components)`**（`@mailwoman/codex/address/render`）は、ハイライターやカスタム UI レンダラー向けにタグ付き `AddressPiece[]` スパンを返します。
 
 ```ts
-import { canonicalKey } from "@mailwoman/codex/address/key"
 import { validateRequiredComponents } from "@mailwoman/codex/address/validate"
 
 validateRequiredComponents(
@@ -59,16 +57,6 @@ validateRequiredComponents(
 	"US"
 )
 // { status: "valid", country: "US", missing: [], ... }
-
-canonicalKey({
-	house_number: "123",
-	street: "Main",
-	street_suffix: "St",
-	locality: "Portland",
-	region: "OR",
-	postcode: "97201",
-})
-// "123|main|st|portland|or|97201"
 ```
 
 ## 国別リファレンステーブル
@@ -107,4 +95,4 @@ fr.departementOfCodePostal("75008")
 
 ## ライセンス
 
-`AGPL-3.0-only OR LicenseRef-Commercial` のデュアルライセンスで提供されています。商用ライセンスでは AGPL のソースコード公開義務が免除されます — 詳細は [mailwoman.post/license](https://mailwoman.post/license) を参照してください。
+`Apache-2.0` ライセンスで提供されています ([`LICENSE`](./LICENSE) および [`NOTICE`](./NOTICE) を参照)。

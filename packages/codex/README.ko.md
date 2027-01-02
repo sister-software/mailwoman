@@ -47,11 +47,9 @@ formatAddressRow({ locality: "Paris", region: "Île-de-France", postcode: "75008
 - **`formatAddress(components, country, options?)`** (`@mailwoman/codex/address/format`)는 기본적으로 우편봉투 형식의 여러 줄로 렌더링하며, `singleLine: true`를 설정하면 각 국가의 한 줄 표기 관례에 따라 줄을 합칩니다. 누락된 구성 요소가 있어도 불필요한 구분 기호가 남지 않으며, 알 수 없는 국가는 `""`을 반환합니다.
 - **`formatAddressRow(components, country, options?)`** (`@mailwoman/codex/address/format`)는 포맷된 문자열과 함께 배치된 구성 요소, 해당 국가 레이아웃에서 생략된 `unplaced` 태그, 선택된 문자 체계를 반환합니다.
 - **`validateRequiredComponents(components, country, options?)`** (`@mailwoman/codex/address/validate`)는 구성 요소 맵이 등록된 국가 우편 레이아웃의 모든 필수 슬롯을 충족하는지 확인합니다.
-- **`canonicalKey(components, options?)`** (`@mailwoman/codex/address/key`)는 레코드 연결을 위해 결정적이고 소문자로 변환되며 발음 구별 기호가 제거된 매칭 키를 생성합니다.
 - **`renderAddress(layout, components)`** (`@mailwoman/codex/address/render`)는 하이라이터나 사용자 정의 UI 렌더러를 위한 태그 지정 `AddressPiece[]` 스팬을 반환합니다.
 
 ```ts
-import { canonicalKey } from "@mailwoman/codex/address/key"
 import { validateRequiredComponents } from "@mailwoman/codex/address/validate"
 
 validateRequiredComponents(
@@ -59,16 +57,6 @@ validateRequiredComponents(
 	"US"
 )
 // { status: "valid", country: "US", missing: [], ... }
-
-canonicalKey({
-	house_number: "123",
-	street: "Main",
-	street_suffix: "St",
-	locality: "Portland",
-	region: "OR",
-	postcode: "97201",
-})
-// "123|main|st|portland|or|97201"
 ```
 
 ## 국가별 참조 테이블
@@ -107,4 +95,4 @@ fr.departementOfCodePostal("75008")
 
 ## 라이선스
 
-`AGPL-3.0-only OR LicenseRef-Commercial` 이중 라이선스로 제공됩니다. 상용 라이선스는 AGPL 소스 공개 의무를 면제합니다 — 자세한 내용은 [mailwoman.post/license](https://mailwoman.post/license)를 참고하세요.
+`Apache-2.0` 라이선스로 제공됩니다 ([`LICENSE`](./LICENSE) 및 [`NOTICE`](./NOTICE) 참고).

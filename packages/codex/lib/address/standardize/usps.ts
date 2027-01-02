@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * USPS Publication 28 postal standardization rules.
@@ -11,9 +11,9 @@
  */
 
 import { addr, numberFirstStreet, SLOTS, type AddressLayout } from "#address/layout"
-import { ADDRESS_LAYOUTS } from "#address/layouts"
 import { dropAddressPunctuation } from "#address/postal-style"
 import type { ComponentDict } from "#address/render"
+import { createStandardizationRecorder, type StandardizationChange } from "#address/standardize/shared"
 import type { ComponentTag } from "#component"
 import { normalizePOBox } from "#us/po-box"
 import { lookupUSState, type USStateAbbreviation } from "#us/state"
@@ -358,12 +358,7 @@ function standardizePRUrbanization(raw: string): string {
 export interface USPSStandardizationResult {
 	readonly components: ComponentDict
 	readonly layout: AddressLayout
-	readonly changes: ReadonlyArray<{
-		readonly field: ComponentTag
-		readonly before: string
-		readonly after: string
-		readonly reason: string
-	}>
+	readonly changes: readonly StandardizationChange[]
 	readonly issues: ReadonlyArray<{
 		readonly code: "unrecognized_postcode" | "unrecognized_state" | "missing_secondary_range"
 		readonly field: ComponentTag
@@ -375,30 +370,13 @@ export interface USPSStandardizationResult {
  * Applies USPS Publication 28 standardization rules to `components`.
  */
 export function standardizeUSPSPub28(components: ComponentDict, countryCode: string): USPSStandardizationResult {
-	const out: ComponentDict = {}
-
-	const changes: Array<{
-		readonly field: ComponentTag
-		readonly before: string
-		readonly after: string
-		readonly reason: string
-	}> = []
+	const { out, changes, record } = createStandardizationRecorder()
 
 	const issues: Array<{
 		readonly code: "unrecognized_postcode" | "unrecognized_state" | "missing_secondary_range"
 		readonly field: ComponentTag
 		readonly message: string
 	}> = []
-
-	const record = (field: ComponentTag, before: string, after: string, reason: string): void => {
-		if (after) {
-			out[field] = after
-		}
-
-		if (before.trim() !== after) {
-			changes.push({ field, before: before.trim(), after, reason })
-		}
-	}
 
 	const code = countryCode.trim().toUpperCase()
 	const hasSeparatePrefix = Boolean(components.street_prefix?.trim())
@@ -529,7 +507,7 @@ export function standardizeUSPSPub28(components: ComponentDict, countryCode: str
 		}
 	}
 
-	const layout = isPuertoRico ? PR_PUB28_LAYOUT : (US_PUB28_LAYOUT ?? ADDRESS_LAYOUTS["US"]!)
+	const layout = isPuertoRico ? PR_PUB28_LAYOUT : US_PUB28_LAYOUT
 
 	return { components: out, layout, changes, issues }
 }

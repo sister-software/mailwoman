@@ -16,10 +16,10 @@ const US: PostalAddress["components"] = {
 }
 
 describe("toPostalAddress", () => {
-	it("fills the canonical match key and a single-line formatted form", () => {
+	it("fills the tagged pre-geocode blocking key and a single-line formatted form", () => {
 		const record = toPostalAddress(US)
 
-		expect(record.canonicalKey).toBe("123|main|st|portland|or|97201|us")
+		expect(record.blockingKey).toBe("hn=123|st=main st|loc=portland|reg=or|pc=97201|cc=us")
 		expect(record.components).toBe(US)
 		expect(record.formatted).toBeTruthy()
 		expect(record.formatted).not.toContain("\n")
@@ -28,14 +28,14 @@ describe("toPostalAddress", () => {
 
 	it("derives the country from the component when not given explicitly", () => {
 		const record = toPostalAddress({ locality: "Paris", postcode: "75008", country: "FR" })
-		expect(record.canonicalKey).toContain("paris")
+		expect(record.blockingKey).toContain("loc=paris")
 		expect(record.formatted).toContain("Paris")
 	})
 
 	it("skips the formatted form when format is false", () => {
 		const record = toPostalAddress(US, { format: false })
 		expect(record.formatted).toBeNull()
-		expect(record.canonicalKey).toBeTruthy()
+		expect(record.blockingKey).toBeTruthy()
 	})
 
 	it("retains the raw input as provenance when provided", () => {
@@ -68,6 +68,38 @@ describe("withGeocode", () => {
 		expect(base.geocode).toBeNull()
 		expect(located.geocode).toBe(geocode)
 		expect(located.geocode?.tier).toBe("address_point")
-		expect(located.canonicalKey).toBe(base.canonicalKey)
+		expect(located.blockingKey).toBe(base.blockingKey)
+	})
+})
+
+describe("addressBlockingKey", () => {
+	it("sorts intersection legs and folds non-Latin and non-NFKD Latin scripts", () => {
+		const a = toPostalAddress({
+			intersection_a: "Main St",
+			intersection_b: "Oak Ave",
+			locality: "Portland",
+		}).blockingKey
+		const b = toPostalAddress({
+			intersection_a: "Oak Ave",
+			intersection_b: "Main St",
+			locality: "Portland",
+		}).blockingKey
+		expect(a).toBe(b)
+		expect(a).toContain("ix=main st oak ave")
+
+		const jp = toPostalAddress({ prefecture: "東京都", municipality: "渋谷区", block: "1", sub_block: "2" }).blockingKey
+		expect(jp).toContain("pref=東京都")
+		expect(jp).toContain("mun=渋谷区")
+		expect(jp).toContain("blk=1")
+		expect(jp).toContain("sblk=2")
+
+		const de = toPostalAddress({ street: "Straße", house_number: "1", country: "DE" }).blockingKey
+		expect(de).toContain("strasse")
+	})
+
+	it("excludes venue and attention and strips prefixes for fuzzy comparison", () => {
+		const key = toPostalAddress({ venue: "Acme Clinic", attention: "Front Desk", locality: "Reno" }).blockingKey
+		expect(key).toBe("loc=reno")
+		expect(toPostalAddress({ venue: "Acme" }).blockingKey).toBe("")
 	})
 })

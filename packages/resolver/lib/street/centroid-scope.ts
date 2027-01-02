@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { isFrenchStreetWord } from "@mailwoman/codex/fr"
+import { foldForKey } from "@mailwoman/codex/names/normalize"
 import { isStreetDirectionalToken } from "@mailwoman/codex/us"
 import { walkNodes } from "@mailwoman/core/decoder"
 import { type ResolvedPlace, sprIDFromPlaceID } from "@mailwoman/core/resolver"
@@ -61,14 +62,9 @@ const MIN_TRIMMED_STREET_TOKENS = 3
 const MIN_ROAD_SEGMENT_TOKENS = 2
 
 function foldVoieTokens(s: string): string[] {
-	return s
-		.normalize("NFKD")
-		.replaceAll(/[̀-ͯ]/g, "")
-		.toLowerCase()
-		.replaceAll(/[.,'’]/g, "")
-		.replaceAll("-", " ")
-		.split(/\s+/)
-		.filter((token) => token.length)
+	const folded = foldForKey(s, { ampersand: "space", dropPeriods: true })
+
+	return folded ? folded.split(" ") : []
 }
 
 /**

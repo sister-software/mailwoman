@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Branded country sets, each derived from one source table.
@@ -28,12 +28,12 @@
  *   An address-system set selects the codex conventions that apply.
  */
 
+import { ISO3166_1_REFERENCE } from "@mailwoman/registry/iso3166/reference"
 import type { Tagged } from "type-fest"
 
 import type { SystemCode } from "#address/system/code"
 import { CountryISO2 } from "#country/codes"
 import { OFFICIAL_LANGUAGES } from "#country/official-languages"
-import { COUNTRY_REFERENCE } from "#country/reference/data"
 import { COUNTRY_SCRIPTS, type ScriptCode } from "#country/writing-systems"
 import { SUPPORT_DEPTHS, SUPPORT_TARGETS, type SupportDepth } from "#support"
 
@@ -124,12 +124,12 @@ export function worldCountries(): CountrySet<{ world: true }> {
 }
 
 /**
- * The codes `COUNTRY_REFERENCE` marks as a dependency or territory.
+ * The codes `@mailwoman/registry/iso3166/reference` marks as a dependency or territory.
  *
  * The sovereign states are `minus(worldCountries(), dependentTerritories())`.
  */
 export function dependentTerritories(): CountrySet<{ dependentTerritories: true }> {
-	return brand(isoCodes(Object.keys(COUNTRY_REFERENCE)).filter((code) => COUNTRY_REFERENCE[code]?.dependency))
+	return brand(isoCodes(Object.keys(ISO3166_1_REFERENCE)).filter((code) => ISO3166_1_REFERENCE[code]?.dependency))
 }
 
 /**

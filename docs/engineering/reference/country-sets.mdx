@@ -26,14 +26,14 @@ trainAll(countriesOfScript("Latn")) // refused: a script set is not the world se
 
 ## Constructors
 
-| Constructor                               | Source                                                                                                 | Members                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `worldCountries()`                        | `CountryISO2` (`packages/codex/lib/country/codes.ts`)                                                  | every code, dependencies and territories included                           |
-| `dependentTerritories()`                  | the `dependency` column of `COUNTRY_REFERENCE`, from mledoze/countries `independent: false`            | dependencies and territories                                                |
-| `countriesOfScript(script)`               | `COUNTRY_SCRIPTS` (`packages/codex/lib/country/writing-systems.ts`), generated from CLDR               | countries where the script writes an official language                      |
-| `countriesOfAddressSystem(system, table)` | a model card's `address_systems` table, passed by the caller                                           | countries whose member shares the id of the system country's `local` member |
-| `countriesOfWeightsFamily(family)`        | a `FAMILIES` entry from `@mailwoman/neural`, passed by the caller, joined through `OFFICIAL_LANGUAGES` | each locale's region and every country where a family language is official  |
-| `countriesDeclaredBy(source, codes)`      | a declaration outside source, such as a training config                                                | the listed codes, refusing any code `CountryISO2` lacks                     |
+| Constructor                               | Source                                                                                                                | Members                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `worldCountries()`                        | `CountryISO2` (`packages/codex/lib/country/codes.ts`)                                                                 | every code, dependencies and territories included                           |
+| `dependentTerritories()`                  | the `dependency` column of `ISO3166_1_REFERENCE` (`@mailwoman/registry/iso3166/reference`), from Wikidata (`CC0-1.0`) | dependencies and territories                                                |
+| `countriesOfScript(script)`               | `COUNTRY_SCRIPTS` (`packages/codex/lib/country/writing-systems.ts`), generated from CLDR                              | countries where the script writes an official language                      |
+| `countriesOfAddressSystem(system, table)` | a model card's `address_systems` table, passed by the caller                                                          | countries whose member shares the id of the system country's `local` member |
+| `countriesOfWeightsFamily(family)`        | a `FAMILIES` entry from `@mailwoman/neural`, passed by the caller, joined through `OFFICIAL_LANGUAGES`                | each locale's region and every country where a family language is official  |
+| `countriesDeclaredBy(source, codes)`      | a declaration outside source, such as a training config                                                               | the listed codes, refusing any code `CountryISO2` lacks                     |
 
 The address-system and weights-family constructors take their source as an argument because the packages
 that own it, the weights packages and `@mailwoman/neural`, depend on the codex.

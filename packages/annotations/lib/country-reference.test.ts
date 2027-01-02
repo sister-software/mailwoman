@@ -3,20 +3,7 @@
 
 import { expect, test } from "vitest"
 
-import { countryFlag, countryReferenceAnnotator } from "#country"
-
-test("countryFlag: alpha-2 → regional-indicator emoji, case-insensitive", () => {
-	expect(countryFlag("US")).toBe("🇺🇸")
-	expect(countryFlag("us")).toBe("🇺🇸")
-	expect(countryFlag("GB")).toBe("🇬🇧")
-	expect(countryFlag("FR")).toBe("🇫🇷")
-})
-
-test("countryFlag: non-two-letter input → empty string", () => {
-	expect(countryFlag("USA")).toBe("")
-	expect(countryFlag("1")).toBe("")
-	expect(countryFlag("")).toBe("")
-})
+import { countryReferenceAnnotator } from "#country-reference"
 
 test("countryReferenceAnnotator: fills iso3166 + flag + calling code + currency", async () => {
 	expect(countryReferenceAnnotator({ lat: 0, lon: 0, countryCode: "us" })).toEqual({
@@ -27,6 +14,7 @@ test("countryReferenceAnnotator: fills iso3166 + flag + calling code + currency"
 	})
 
 	const gb = await countryReferenceAnnotator({ lat: 0, lon: 0, countryCode: "GB" })
+
 	expect(gb.callingCode).toBe(44)
 	expect(gb.currency?.isoCode).toBe("GBP")
 })

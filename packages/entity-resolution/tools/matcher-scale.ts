@@ -50,7 +50,7 @@ function generate(n: number, dup: number, seed = 1): SourceRecord[] {
 			organization: { canonical: `org ${place}${variant}`, raw: `Org ${place}` },
 			address: {
 				components: {},
-				canonicalKey: `key-${place}`,
+				blockingKey: `key-${place}`,
 				raw: `${place} main st`,
 				geocode: {
 					coordinate: { latitude: latitude + (place % 7) * 1e-4, longitude: longitude + (place % 5) * 1e-4 },

@@ -2,40 +2,64 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Regenerates the committed calling-code, currency and dependency table
- * in `codex/country/reference/data.ts`.
+ * Regenerates the committed Wikidata (`CC0-1.0`) country calling-code, currency,
+ * and dependency table in `@mailwoman/registry/lib/artifacts/iso3166-1/reference.fixture.json`.
  */
 
-import { SourceHeaderSyntax, spdxHeaderText } from "@mailwoman/license/workspace-policy"
-import { writeLocalTextFile } from "@mailwoman/platform-node/fs/writers"
+import { writeLocalJSONFile } from "@mailwoman/platform-node/fs/writers"
 import { resolvePackagePath } from "@mailwoman/platform-node/module/resolvers"
-import { stringifyJSON } from "@mailwoman/sdk/values/json"
 import { APIClient, pluckResponseData } from "@mailwoman/transport"
 
-const SOURCE = "https://raw.githubusercontent.com/mledoze/countries/master/countries.json"
+const ENDPOINT = "https://query.wikidata.org/sparql"
 
-/**
- * Resolves the committed table from the `@mailwoman/codex` package root, so the path
- * is the same from the source tree, `out/` and a published tarball.
- */
-const DEFAULT_OUT = resolvePackagePath("@mailwoman/codex", "lib", "country", "reference", "data.ts")
+const DEFAULT_OUT = resolvePackagePath("@mailwoman/registry", "lib", "artifacts", "iso3166-1", "reference.fixture.json")
 
-/**
- * Describes the fields this tool reads from one mledoze/countries record.
- */
-interface MledozeCountry {
-	cca2?: string
-	/**
-	 * `false` for a dependency or territory, `true` for a sovereign state, `null` where the source abstains.
-	 */
-	independent?: boolean | null
-	idd?: { root?: string; suffixes?: string[] }
-	currencies?: Record<string, { name?: string; symbol?: string }>
+const SPARQL_QUERY = `
+SELECT ?iso ?item ?callingCode ?currencyCode ?currencyLabel ?currencySymbol ?symbolLang ?isSovereign ?rank ?part WHERE {
+  ?item p:P297 ?isoStmt .
+  ?isoStmt ps:P297 ?iso .
+  FILTER(STRLEN(?iso) = 2)
+  FILTER NOT EXISTS { ?isoStmt pq:P582 ?isoEnd }
+  FILTER NOT EXISTS { ?item wdt:P576 ?dissolved }
+  OPTIONAL {
+    ?item p:P474 ?ccStmt .
+    ?ccStmt ps:P474 ?callingCode .
+    FILTER NOT EXISTS { ?ccStmt pq:P582 ?ccEnd }
+  }
+  OPTIONAL {
+    ?item p:P38 ?curStmt .
+    ?curStmt ps:P38 ?currency .
+    ?curStmt wikibase:rank ?rank .
+    FILTER(?rank != wikibase:DeprecatedRank)
+    FILTER NOT EXISTS { ?curStmt pq:P582 ?curEnd }
+    OPTIONAL { ?curStmt pq:P518 ?part . }
+    OPTIONAL { ?currency wdt:P498 ?currencyCode . }
+    OPTIONAL {
+      ?currency p:P5061 ?symStmt .
+      ?symStmt ps:P5061 ?currencySymbol .
+      ?symStmt wikibase:rank ?symRank .
+      FILTER(?symRank != wikibase:DeprecatedRank)
+      BIND(LANG(?currencySymbol) AS ?symbolLang)
+    }
+    OPTIONAL { ?currency rdfs:label ?currencyLabel . FILTER(LANG(?currencyLabel) = "en") }
+  }
+  BIND(EXISTS { ?item wdt:P31 wd:Q3624078 } AS ?isSovereign)
+}
+ORDER BY ?iso
+`
+
+interface SPARQLBinding {
+	iso: { value: string }
+	callingCode?: { value: string }
+	currencyCode?: { value: string }
+	currencyLabel?: { value: string }
+	currencySymbol?: { value: string }
+	symbolLang?: { value: string }
+	isSovereign?: { value: string }
+	rank?: { value: string }
+	part?: { value: string }
 }
 
-/**
- * Describes one emitted row of the reference table.
- */
 interface CountryReferenceEntry {
 	callingCode?: number
 	currency?: { isoCode: string; name?: string; symbol?: string }
@@ -49,7 +73,7 @@ export interface GenerateCountryReferenceOptions {
 	/**
 	 * Overrides the output path.
 	 *
-	 * @defaultValue the committed `codex/country/reference/data.ts`.
+	 * @defaultValue `@mailwoman/registry`'s committed `reference.fixture.json`.
 	 */
 	out?: string
 }
@@ -63,44 +87,60 @@ export interface GenerateCountryReferenceSummary {
 }
 
 /**
- * Joins mledoze's `idd.root` and `idd.suffixes` into an E.164 calling code.
- *
- * A single suffix completes the code, so GB's `+4` and `4` give 44.
- * NANP members share root `+1` and list area codes as suffixes, so they map to 1.
+ * E.164 digit count of NANP area-code strings such as `1787` (`+1-787`) that collapse to zone `1`.
  */
-function callingCode(country: MledozeCountry): number | null {
-	const root = (country.idd?.root ?? "").replace("+", "")
-	const suffixes = country.idd?.suffixes ?? []
+const NANP_AREA_CODE_DIGIT_LENGTH = 4
 
-	if (!root) return null
+/**
+ * Maximum length of a terse English currency symbol (`$`, `£`, `US$`, `NT$`) preferred over long names.
+ */
+const SHORT_SYMBOL_MAX_LENGTH = 3
 
-	if (root === "1") return 1
+function normalizeCallingCode(raw: string | undefined): number | null {
+	if (!raw) return null
 
-	if (suffixes.length === 1) {
-		const n = Number(root + suffixes[0])
+	const cleaned = raw.trim().replace(/^\+/u, "")
 
-		return Number.isFinite(n) ? n : null
-	}
+	if (cleaned === "1" || cleaned.startsWith("1-") || cleaned.startsWith("1 ")) return 1
 
-	const n = Number(root)
+	const digits = cleaned.replaceAll(/\D/gu, "")
 
-	return Number.isFinite(n) ? n : null
+	if (!digits) return null
+
+	// NANP 4-digit area-code numbers (+1-787, +1-939, +1-721, etc.) map to E.164 zone 1.
+	if (digits.length === NANP_AREA_CODE_DIGIT_LENGTH && digits.startsWith("1")) return 1
+
+	const parsed = Number(digits)
+
+	return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+}
+
+function symbolScore(sym: string | null, lang: string): number {
+	if (!sym) return -1
+
+	if (sym === "$") return 100
+
+	if (lang === "en" && sym.length <= SHORT_SYMBOL_MAX_LENGTH) return 80
+
+	if (lang === "mul" || lang === "") return 75
+
+	if (lang === "en") return 60
+
+	return 10
+}
+
+function rankScore(rankURI: string | undefined): number {
+	if (!rankURI) return 0
+
+	if (rankURI.endsWith("#PreferredRank")) return 2
+
+	if (rankURI.endsWith("#NormalRank")) return 1
+
+	return 0
 }
 
 /**
- * Prints one row on one line, as the committed table holds it once `oxfmt` spaces it.
- */
-const serialize = (o: CountryReferenceEntry): string =>
-	stringifyJSON(o)
-		.replaceAll('"isoCode"', "isoCode")
-		.replaceAll('"callingCode"', "callingCode")
-		.replaceAll('"currency"', "currency")
-		.replaceAll('"name"', "name")
-		.replaceAll('"symbol"', "symbol")
-		.replaceAll('"dependency"', "dependency")
-
-/**
- * Fetches mledoze/countries and regenerates the committed `COUNTRY_REFERENCE` table.
+ * Queries Wikidata (`CC0-1.0`) and regenerates `@mailwoman/registry`'s `reference.fixture.json`.
  */
 export async function generateCountryReference(
 	options: GenerateCountryReferenceOptions = {},
@@ -108,79 +148,110 @@ export async function generateCountryReference(
 ): Promise<GenerateCountryReferenceSummary> {
 	const outPath = options.out ?? DEFAULT_OUT
 
-	const countries = await new APIClient({ displayName: "mledoze-countries", retry: true })
-		.fetch<MledozeCountry[]>({ url: SOURCE })
+	const payload = await new APIClient({ displayName: "wikidata-sparql", retry: true })
+		.fetch<{ results: { bindings: SPARQLBinding[] } }>({
+			url: `${ENDPOINT}?query=${encodeURIComponent(SPARQL_QUERY)}`,
+			headers: { Accept: "application/sparql-results+json" },
+		})
 		.then(pluckResponseData)
 
-	const rows: Record<string, CountryReferenceEntry> = {}
+	const byISO = new Map<
+		string,
+		{
+			callingCodes: Set<number>
+			currencies: Map<
+				string,
+				{ isoCode: string; name: string | null; symbol: string | null; score: number; sScore: number }
+			>
+			isSovereign: boolean
+		}
+	>()
 
-	for (const country of countries) {
-		const alpha2 = country.cca2
+	for (const row of payload.results.bindings) {
+		const iso = row.iso.value.toUpperCase()
 
-		if (!alpha2) continue
-		const entry: CountryReferenceEntry = {}
-		const cc = callingCode(country)
+		if (!/^[A-Z]{2}$/u.test(iso)) continue
 
-		if (cc != null) {
-			entry.callingCode = cc
+		let group = byISO.get(iso)
+
+		if (!group) {
+			group = { callingCodes: new Set(), currencies: new Map(), isSovereign: false }
+			byISO.set(iso, group)
 		}
 
-		const currencyCodes = Object.keys(country.currencies ?? {}).toSorted()
+		if (row.isSovereign?.value === "true") {
+			group.isSovereign = true
+		}
 
-		if (currencyCodes.length) {
-			const code = currencyCodes[0]!
-			const info = country.currencies![code] ?? {}
-			entry.currency = { isoCode: code }
+		const code = normalizeCallingCode(row.callingCode?.value)
 
-			if (info.name) {
-				entry.currency.name = info.name
+		if (code != null) {
+			group.callingCodes.add(code)
+		}
+
+		if (row.currencyCode?.value) {
+			const isoCode = row.currencyCode.value
+			const score = rankScore(row.rank?.value) * 10 + (row.part ? 0 : 5)
+			const sym = row.currencySymbol?.value ?? null
+			const sScore = symbolScore(sym, row.symbolLang?.value ?? "")
+			const existing = group.currencies.get(isoCode)
+
+			if (!existing) {
+				group.currencies.set(isoCode, {
+					isoCode,
+					name: row.currencyLabel?.value ?? null,
+					symbol: sym,
+					score,
+					sScore,
+				})
+			} else {
+				if (score > existing.score) {
+					existing.score = score
+				}
+
+				if (!existing.name && row.currencyLabel?.value) {
+					existing.name = row.currencyLabel.value
+				}
+
+				if (sScore > existing.sScore) {
+					existing.symbol = sym
+					existing.sScore = sScore
+				}
 			}
-
-			if (info.symbol) {
-				entry.currency.symbol = info.symbol
-			}
-		}
-
-		// The source abstains on a code it lists as `null`, so only an explicit `false` marks a dependency.
-		if (country.independent === false) {
-			entry.dependency = true
-		}
-
-		if (Object.keys(entry).length) {
-			rows[alpha2] = entry
 		}
 	}
 
-	const body = Object.keys(rows)
-		.toSorted()
-		.map((k) => `\t${k}: ${serialize(rows[k]!)},`)
-		.join("\n")
+	const rows: Record<string, CountryReferenceEntry> = {}
 
-	const header = `${spdxHeaderText(SourceHeaderSyntax.Slash)}/**
- *   generated — do not edit by hand. Country calling codes (E.164), currencies (ISO 4217) and
- *   dependency status, derived from mledoze/countries (https://github.com/mledoze/countries, ODbL).
- *   nanp members map to 1. Regenerate with: mailwoman dev generate country-reference
- */
+	for (const iso of [...byISO.keys()].toSorted()) {
+		const group = byISO.get(iso)!
+		const entry: CountryReferenceEntry = {}
 
-/**
- * Static per-country reference: calling code, currency and dependency status.
- */
-export interface CountryReference {
-	callingCode?: number
-	currency?: { isoCode: string; name?: string; symbol?: string }
-	/**
-	 * Set on a dependency or territory, where the source's \`independent\` is \`false\`.
-	 */
-	dependency?: true
-}
+		if (group.callingCodes.size) {
+			entry.callingCode = [...group.callingCodes].toSorted((a, b) => a - b)[0]
+		}
 
-/**
- * ISO 3166-1 alpha-2 → reference.
- */
-export const COUNTRY_REFERENCE: Record<string, CountryReference> = {`
+		if (group.currencies.size) {
+			const best = [...group.currencies.values()].toSorted(
+				(a, b) => b.score - a.score || a.isoCode.localeCompare(b.isoCode)
+			)[0]!
 
-	await writeLocalTextFile(`${header}\n${body}\n}\n`, outPath)
-	report?.(`wrote ${outPath} (${Object.keys(rows).length} countries)`)
+			entry.currency = {
+				isoCode: best.isoCode,
+				...(best.name ? { name: best.name } : {}),
+				...(best.symbol ? { symbol: best.symbol } : {}),
+			}
+		}
+
+		if (!group.isSovereign) {
+			entry.dependency = true
+		}
+
+		rows[iso] = entry
+	}
+
+	await writeLocalJSONFile(rows, outPath)
+	report?.(`wrote ${Object.keys(rows).length} Wikidata country reference entries to ${outPath}`)
 
 	return { countries: Object.keys(rows).length, outPath }
 }

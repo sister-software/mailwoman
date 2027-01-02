@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Indonesia designators in Indonesian: the delivery service, premise, floor
@@ -13,10 +13,9 @@
  * @see {@link https://en.wiktionary.org/wiki/saya Wiktionary saya}
  */
 
-import type { PostalDesignatorTable } from "#designators/concepts"
+import { type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
 
 const UPU_INDONESIA = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/idnEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 
 /**
  * Indonesia's designator rows, each carrying the published list it was checked against.

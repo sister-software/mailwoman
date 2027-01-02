@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Taiwan designators in Traditional Chinese: the delivery service, premise, sub-premise,
@@ -23,9 +23,8 @@
  * @see {@link https://en.wiktionary.org/wiki/我 Wiktionary 我}
  */
 
-import type { PostalDesignatorTable } from "#designators/concepts"
-
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
+import { type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
+import { ZH_HANT_DESIGNATORS } from "#designators/language-lexicons"
 
 /**
  * Taiwan's designator rows, each carrying the published list it was checked against.
@@ -78,15 +77,7 @@ export const TW_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "zh",
 			source: `${WIKTIONARY}號`,
 		},
-		{
-			spelling: "樓",
-			abbreviations: [],
-			script: "Hant",
-			position: "suffix",
-			concept: "floor",
-			language: "zh",
-			source: `${WIKTIONARY}樓`,
-		},
+		ZH_HANT_DESIGNATORS.floor!,
 		{
 			spelling: "樓層",
 			abbreviations: [],
@@ -123,33 +114,9 @@ export const TW_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "zh",
 			source: `${WIKTIONARY}頂樓`,
 		},
-		{
-			spelling: "附近",
-			abbreviations: [],
-			script: "Hant",
-			position: "suffix",
-			concept: "near",
-			language: "zh",
-			source: `${WIKTIONARY}附近`,
-		},
-		{
-			spelling: "旁邊",
-			abbreviations: [],
-			script: "Hant",
-			position: "suffix",
-			concept: "beside",
-			language: "zh",
-			source: `${WIKTIONARY}旁边`,
-		},
-		{
-			spelling: "對面",
-			abbreviations: [],
-			script: "Hant",
-			position: "suffix",
-			concept: "opposite",
-			language: "zh",
-			source: `${WIKTIONARY}对面`,
-		},
+		ZH_HANT_DESIGNATORS.near!,
+		ZH_HANT_DESIGNATORS.beside!,
+		ZH_HANT_DESIGNATORS.opposite!,
 		{
 			spelling: "屋頂",
 			abbreviations: [],
@@ -159,14 +126,6 @@ export const TW_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "zh",
 			source: `${WIKTIONARY}roof#Translations`,
 		},
-		{
-			spelling: "我附近",
-			abbreviations: [],
-			script: "Hant",
-			position: "standalone",
-			concept: "near_asker",
-			language: "zh",
-			source: `composed from the near row and the first-person pronoun (Wiktionary ${WIKTIONARY}我)`,
-		},
+		ZH_HANT_DESIGNATORS.near_asker!,
 	],
 }

@@ -71,7 +71,7 @@ describe("ingestRows", () => {
 	// The real one is injected at the CLI boundary.
 	const stubGeocode: GeocodeAddress = (raw) => ({
 		components: {},
-		canonicalKey: raw
+		blockingKey: raw
 			.toLowerCase()
 			.replaceAll(/[^a-z0-9]+/g, " ")
 			.trim()
@@ -309,7 +309,7 @@ describe("geocodeViaAdapter", () => {
 		})
 
 		const address = await geocoded("123 Main St, Portland OR 97201")
-		expect(address?.canonicalKey).toBe("123|main|st|portland|or|97201|us")
+		expect(address?.blockingKey).toBe("hn=123|st=main st|loc=portland|reg=or|pc=97201|cc=us")
 		expect(address?.geocode?.coordinate).toEqual({ latitude: 45.5, longitude: -122.6 })
 		expect(address?.geocode?.tier).toBe("interpolated")
 		expect(address?.geocode?.uncertaintyMeters).toBe(120)
@@ -318,7 +318,7 @@ describe("geocodeViaAdapter", () => {
 	it("returns the parsed-but-unlocated address when geocoding can't place it", async () => {
 		const geocoded = geocodeViaAdapter({ parse: () => components, geocode: () => null })
 		const address = await geocoded("123 Main St")
-		expect(address?.canonicalKey).toBeTruthy()
+		expect(address?.blockingKey).toBeTruthy()
 		expect(address?.geocode).toBeNull()
 	})
 
@@ -336,7 +336,7 @@ describe("geocodeViaAdapter", () => {
 
 		const address = await geocoded("123 Main St, Portland OR 97201")
 		expect(calls).toBe(1)
-		expect(address?.canonicalKey).toBe("123|main|st|portland|or|97201|us")
+		expect(address?.blockingKey).toBe("hn=123|st=main st|loc=portland|reg=or|pc=97201|cc=us")
 		expect(address?.geocode?.coordinate).toEqual({ latitude: 45.5, longitude: -122.6 })
 		expect(address?.geocode?.tier).toBe("interpolated")
 	})
@@ -344,7 +344,7 @@ describe("geocodeViaAdapter", () => {
 	it("parseAndGeocode with geo null returns the parsed-but-unlocated address", async () => {
 		const geocoded = geocodeViaAdapter({ parseAndGeocode: async () => ({ components, geo: null }) })
 		const address = await geocoded("123 Main St")
-		expect(address?.canonicalKey).toBeTruthy()
+		expect(address?.blockingKey).toBeTruthy()
 		expect(address?.geocode).toBeNull()
 	})
 })

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   The designators a Spanish address uses: the apartado, building and staircase words,
@@ -19,18 +19,17 @@
  * @see {@link https://en.wiktionary.org/wiki/mí Wiktionary, mí}
  */
 
-import { designatorRowsFromLevels, type PostalDesignatorTable } from "#designators/concepts"
+import {
+	designatorRowsFromLevels,
+	type PostalDesignatorTable,
+	WIKTIONARY,
+	LEVEL_LEXICON_SOURCE,
+	composedNearAskerSource,
+} from "#designators/concepts"
 import { ES_LEVEL_DESIGNATORS } from "#designators/level-semantics"
 
 const UPU_SPAIN = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/espEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 const CORREOS_FIELDS = "https://epostal.correos.es/OV2PREENVWEB/plantillas/GuiadeAyuda.pdf"
-
-const composedFrom = (near: string, pronoun: string) =>
-	`composed from the ${near} row and the first-person pronoun (Wiktionary ${WIKTIONARY}${pronoun})`
-
-const LEVEL_LEXICON =
-	"packages/codex/lib/designators/level-semantics.ts, common building usage with no published authority"
 
 const ES = { script: "Latn", language: "es" } as const
 
@@ -92,7 +91,7 @@ export const ES_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			source: CORREOS_FIELDS,
 		},
 		// Floors.
-		...designatorRowsFromLevels(ES_LEVEL_DESIGNATORS, { ...ES, source: LEVEL_LEXICON }),
+		...designatorRowsFromLevels(ES_LEVEL_DESIGNATORS, { ...ES, source: LEVEL_LEXICON_SOURCE }),
 		// Ordinal marks.
 		{
 			...ES,
@@ -159,7 +158,7 @@ export const ES_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			abbreviations: [],
 			position: "standalone",
 			concept: "near_asker",
-			source: composedFrom("cerca de", "mí"),
+			source: composedNearAskerSource("cerca de", "mí"),
 		},
 	],
 }

@@ -13,8 +13,9 @@
  */
 
 import { composeAnnotators, toOpenCage } from "@mailwoman/annotations"
+import { countryReferenceAnnotator } from "@mailwoman/annotations/country-reference"
 import { serveNode } from "@mailwoman/api-kit"
-import { countryReferenceAnnotator, matchCountry } from "@mailwoman/codex/country"
+import { matchCountry } from "@mailwoman/codex/country"
 import { makeNUTSAnnotator, NUTSLookup } from "@mailwoman/nuts-lookup"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"

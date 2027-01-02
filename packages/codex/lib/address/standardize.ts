@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * Postal standardization profiles for address components and formatted envelopes.
@@ -17,6 +17,11 @@ import { joinRendering, renderAddress, type AddressRendering, type ComponentDict
 import { standardizeAFNOR } from "#address/standardize/afnor"
 import { standardizeDIN5008 } from "#address/standardize/din"
 import { standardizeUPUS42 } from "#address/standardize/s42"
+import {
+	createStandardizationRecorder,
+	linesFromRendering,
+	type StandardizationChange,
+} from "#address/standardize/shared"
 import { standardizeUSPSPub28 } from "#address/standardize/usps"
 import { normalizeCaPostalCode } from "#ca/postal-code"
 import { lookupCanadianProvince } from "#ca/province"
@@ -113,17 +118,6 @@ export interface StandardizationIssue {
 	readonly actualLines?: number
 }
 
-/**
- * One field rewrite applied during standardization.
- *
- * @public
- */
-export interface StandardizationChange {
-	readonly field: ComponentTag
-	readonly before: string
-	readonly after: string
-	readonly reason: string
-}
 
 /**
  * Options accepted by {@linkcode standardizeComponents}.
@@ -185,6 +179,10 @@ export interface StandardizedAddress {
 	 * Rendered envelope lines in print order.
 	 */
 	readonly lines: readonly string[]
+	/**
+	 * Rendered single-line representation computed in the same pass as `lines`.
+	 */
+	readonly singleLine: string
 	/**
 	 * Rendered address string joined with `separator`, `singleLine` join, or `"\n"`.
 	 */
@@ -255,31 +253,6 @@ export function resolvePostalStandard(
 	const code = country.trim().toUpperCase()
 
 	return NATIONAL_STANDARD_BY_COUNTRY[code] ?? PostalStandard.National
-}
-
-/**
- * Splits a rendering into trimmed non-empty envelope lines.
- */
-function linesFromRendering(rendering: AddressRendering): string[] {
-	const rawLines: string[] = []
-	let current: string[] = []
-
-	for (const piece of rendering.pieces) {
-		if (piece.tag === null && piece.text === "\n") {
-			rawLines.push(current.join("").trim())
-			current = []
-
-			continue
-		}
-
-		current.push(piece.text)
-	}
-
-	if (current.length) {
-		rawLines.push(current.join("").trim())
-	}
-
-	return rawLines.filter((line) => line.length > 0)
 }
 
 /**
@@ -357,19 +330,8 @@ function standardizeGenericNational(
 	readonly changes: StandardizationChange[]
 	readonly issues: StandardizationIssue[]
 } {
-	const out: ComponentDict = {}
-	const changes: StandardizationChange[] = []
+	const { out, changes, record } = createStandardizationRecorder()
 	const issues: StandardizationIssue[] = []
-
-	const record = (field: ComponentTag, before: string, after: string, reason: string): void => {
-		if (after) {
-			out[field] = after
-		}
-
-		if (before.trim() !== after) {
-			changes.push({ field, before: before.trim(), after, reason })
-		}
-	}
 
 	for (const [key, rawValue] of Object.entries(components)) {
 		if (!rawValue?.trim()) continue
@@ -476,6 +438,7 @@ export function standardizeComponents(
 		const usps = standardizeUSPSPub28(components, code)
 		const rendering = renderAddress(usps.layout, usps.components)
 		const lines = linesFromRendering(rendering)
+		const singleLine = lines.join(" ")
 		const formatted = joinStandardLines(lines, code, script, opts, true)
 
 		return {
@@ -484,6 +447,7 @@ export function standardizeComponents(
 			country: code,
 			components: usps.components,
 			lines,
+			singleLine,
 			formatted,
 			placed: rendering.placed,
 			unplaced: rendering.unplaced,
@@ -498,6 +462,7 @@ export function standardizeComponents(
 		const afnor = standardizeAFNOR(components, code)
 		const layout = layoutForCountry(code) ?? layoutForCountry("FR")!
 		const rendering = renderAddress(layout, afnor.components)
+		const singleLine = afnor.lines.join(" ")
 		const formatted = joinStandardLines(afnor.lines, code, script, opts, true)
 
 		return {
@@ -506,6 +471,7 @@ export function standardizeComponents(
 			country: code,
 			components: afnor.components,
 			lines: afnor.lines,
+			singleLine,
 			formatted,
 			placed: rendering.placed,
 			unplaced: rendering.unplaced,
@@ -520,6 +486,7 @@ export function standardizeComponents(
 		const din = standardizeDIN5008(components)
 		const rendering = renderAddress(din.layout, din.components)
 		const lines = linesFromRendering(rendering)
+		const singleLine = lines.join(lineJoinForCountry(code, script))
 		const formatted = joinStandardLines(lines, code, script, opts, false)
 
 		return {
@@ -528,6 +495,7 @@ export function standardizeComponents(
 			country: code,
 			components: din.components,
 			lines,
+			singleLine,
 			formatted,
 			placed: rendering.placed,
 			unplaced: rendering.unplaced,
@@ -542,11 +510,10 @@ export function standardizeComponents(
 		const s42 = standardizeUPUS42(components, code, opts.script)
 		const rendering = s42.layout ? renderAddress(s42.layout, s42.components) : null
 		const lines = rendering ? linesFromRendering(rendering) : []
+		const singleLine = rendering ? joinRendering(rendering, lineJoinForCountry(code, script), " ") : ""
 
 		const formatted =
-			rendering && !opts.separator && opts.singleLine
-				? joinRendering(rendering, lineJoinForCountry(code, script), " ")
-				: joinStandardLines(lines, code, script, opts, false)
+			rendering && !opts.separator && opts.singleLine ? singleLine : joinStandardLines(lines, code, script, opts, false)
 
 		return {
 			standard: requested,
@@ -554,6 +521,7 @@ export function standardizeComponents(
 			country: code,
 			components: s42.components,
 			lines,
+			singleLine,
 			formatted,
 			placed: rendering?.placed ?? [],
 			unplaced: rendering?.unplaced ?? (Object.keys(s42.components) as ComponentTag[]),
@@ -575,6 +543,7 @@ export function standardizeComponents(
 			country: code,
 			components: national.components,
 			lines: [],
+			singleLine: "",
 			formatted: "",
 			placed: [],
 			unplaced: Object.keys(national.components) as ComponentTag[],
@@ -588,7 +557,9 @@ export function standardizeComponents(
 	const rendering = renderAddress(layout, national.components)
 	const style = postalStyleForCountry(code)
 	const lines = styleLinesForCountry(rendering, style, national.components.postcode)
-	const formatted = joinStandardLines(lines, code, script, opts, Boolean(style?.dropPunctuation))
+	const spaceSingleLine = Boolean(style?.dropPunctuation)
+	const singleLine = lines.join(spaceSingleLine ? " " : lineJoinForCountry(code, script))
+	const formatted = joinStandardLines(lines, code, script, opts, spaceSingleLine)
 
 	return {
 		standard: requested,
@@ -596,6 +567,7 @@ export function standardizeComponents(
 		country: code,
 		components: national.components,
 		lines,
+		singleLine,
 		formatted,
 		placed: rendering.placed,
 		unplaced: rendering.unplaced,

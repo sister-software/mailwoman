@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * Comparison-only UPU S42 SAFD layouts for `MA` through `ZM` (excluding `S42_ADDRESS_LAYOUTS`).

@@ -268,6 +268,11 @@ export interface RawGeocode {
 	resolution_tier: AddressGeocode["tier"]
 	uncertainty_m: number | null
 	hierarchy?: AddressGeocode["hierarchy"]
+	canonical_address?: string | null
+	country?: string | null
+	region?: string | null
+	external_id?: string | null
+	external_source?: string | null
 }
 
 /**
@@ -343,6 +348,11 @@ export function geocodeViaAdapter(deps: GeocodeAddressViaDeps): GeocodeAddress {
 			hierarchy: resolved.hierarchy ?? null,
 			poBox: null,
 			multiUnit: null,
+			...(resolved.canonical_address != null ? { canonicalAddress: resolved.canonical_address } : {}),
+			...(resolved.country != null ? { country: resolved.country } : {}),
+			...(resolved.region != null ? { region: resolved.region } : {}),
+			...(resolved.external_id != null ? { externalID: resolved.external_id } : {}),
+			...(resolved.external_source != null ? { externalSource: resolved.external_source } : {}),
 		}
 
 		return withGeocode(base, geocode)

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * DIN 5008 / Deutsche Post postal standardization rules.
@@ -13,6 +13,7 @@
 import type { AddressLayout } from "#address/layout"
 import { ADDRESS_LAYOUTS } from "#address/layouts"
 import type { ComponentDict } from "#address/render"
+import { createStandardizationRecorder, type StandardizationChange } from "#address/standardize/shared"
 import type { ComponentTag } from "#component"
 import { formatPostfachNumber } from "#de/postfach"
 import { normalizePLZ } from "#de/postleitzahl"
@@ -74,12 +75,7 @@ function standardizeDEPostfach(raw: string): string {
 export interface DIN5008StandardizationResult {
 	readonly components: ComponentDict
 	readonly layout: AddressLayout
-	readonly changes: ReadonlyArray<{
-		readonly field: ComponentTag
-		readonly before: string
-		readonly after: string
-		readonly reason: string
-	}>
+	readonly changes: readonly StandardizationChange[]
 	readonly issues: ReadonlyArray<{
 		readonly code: "unrecognized_postcode"
 		readonly field: ComponentTag
@@ -91,30 +87,13 @@ export interface DIN5008StandardizationResult {
  * Applies DIN 5008 / Deutsche Post standardization rules to `components`.
  */
 export function standardizeDIN5008(components: ComponentDict): DIN5008StandardizationResult {
-	const out: ComponentDict = {}
-
-	const changes: Array<{
-		readonly field: ComponentTag
-		readonly before: string
-		readonly after: string
-		readonly reason: string
-	}> = []
+	const { out, changes, record } = createStandardizationRecorder()
 
 	const issues: Array<{
 		readonly code: "unrecognized_postcode"
 		readonly field: ComponentTag
 		readonly message: string
 	}> = []
-
-	const record = (field: ComponentTag, before: string, after: string, reason: string): void => {
-		if (after) {
-			out[field] = after
-		}
-
-		if (before.trim() !== after) {
-			changes.push({ field, before: before.trim(), after, reason })
-		}
-	}
 
 	for (const [key, rawValue] of Object.entries(components)) {
 		if (!rawValue?.trim()) continue

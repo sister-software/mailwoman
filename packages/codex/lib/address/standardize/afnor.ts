@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * AFNOR NF Z 10-011 / La Poste SP 8855 postal standardization rules.
@@ -13,8 +13,14 @@
 
 import { ADDRESS_LAYOUTS, layoutForCountry } from "#address/layouts"
 import { renderAddress, type ComponentDict } from "#address/render"
+import {
+	createStandardizationRecorder,
+	linesFromRendering,
+	type StandardizationChange,
+} from "#address/standardize/shared"
 import type { ComponentTag } from "#component"
 import { normalizeCodePostal } from "#fr/code-postal"
+import { foldLatinNonNFKD } from "#names/script-folds"
 
 /**
  * AFNOR NF Z 10-011 maximum characters per postal address line.
@@ -134,10 +140,7 @@ const FRENCH_LINKING_WORDS: ReadonlySet<string> = new Set([
  * Folds text to AFNOR NF Z 10-011 uppercase ASCII with explicit `Œ -> OE` and `Æ -> AE` ligature folding.
  */
 export function foldAFNORLine(raw: string): string {
-	return raw
-		.replaceAll(/[Œœ]/gu, "OE")
-		.replaceAll(/[Ææ]/gu, "AE")
-		.replaceAll("ß", "SS")
+	return foldLatinNonNFKD(raw)
 		.normalize("NFD")
 		.replaceAll(/[\u0300-\u036F]/gu, "")
 		.toUpperCase()
@@ -199,12 +202,7 @@ function normalizeAFNORCedex(raw: string): string {
 export interface AFNORStandardizationResult {
 	readonly components: ComponentDict
 	readonly lines: readonly string[]
-	readonly changes: ReadonlyArray<{
-		readonly field: ComponentTag
-		readonly before: string
-		readonly after: string
-		readonly reason: string
-	}>
+	readonly changes: readonly StandardizationChange[]
 	readonly issues: ReadonlyArray<{
 		readonly code: "line_length_exceeded" | "line_count_exceeded" | "unrecognized_postcode"
 		readonly message: string
@@ -221,14 +219,7 @@ export interface AFNORStandardizationResult {
  * Applies AFNOR NF Z 10-011 / La Poste standardization rules to `components`.
  */
 export function standardizeAFNOR(components: ComponentDict, countryCode: string): AFNORStandardizationResult {
-	const out: ComponentDict = {}
-
-	const changes: Array<{
-		readonly field: ComponentTag
-		readonly before: string
-		readonly after: string
-		readonly reason: string
-	}> = []
+	const { out, changes, record } = createStandardizationRecorder()
 
 	const issues: Array<{
 		readonly code: "line_length_exceeded" | "line_count_exceeded" | "unrecognized_postcode"
@@ -240,16 +231,6 @@ export function standardizeAFNOR(components: ComponentDict, countryCode: string)
 		readonly maxLines?: number
 		readonly actualLines?: number
 	}> = []
-
-	const record = (field: ComponentTag, before: string, after: string, reason: string): void => {
-		if (after) {
-			out[field] = after
-		}
-
-		if (before.trim() !== after) {
-			changes.push({ field, before: before.trim(), after, reason })
-		}
-	}
 
 	for (const [key, rawValue] of Object.entries(components)) {
 		if (!rawValue?.trim()) continue
@@ -290,25 +271,7 @@ export function standardizeAFNOR(components: ComponentDict, countryCode: string)
 	const rendering = renderAddress(layout, out)
 
 	// Split pieces into envelope lines so each line can be progressively abbreviated independently.
-	const rawLines: string[] = []
-	let currentParts: string[] = []
-
-	for (const piece of rendering.pieces) {
-		if (piece.tag === null && piece.text === "\n") {
-			rawLines.push(currentParts.join("").replaceAll(/\s+/gu, " ").trim())
-			currentParts = []
-
-			continue
-		}
-
-		currentParts.push(piece.text)
-	}
-
-	if (currentParts.length) {
-		rawLines.push(currentParts.join("").replaceAll(/\s+/gu, " ").trim())
-	}
-
-	const lines = rawLines.filter((line) => line.length > 0).map(abbreviateAFNORLine)
+	const lines = linesFromRendering(rendering, true).map(abbreviateAFNORLine)
 
 	if (lines.length > AFNOR_MAX_LINES) {
 		issues.push({

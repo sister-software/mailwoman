@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   USPS Publication 28, Appendix C2, Secondary Unit Designators.
@@ -31,7 +31,7 @@
  * @see {@link https://pe.usps.com/text/pub28/28apc_003.htm USPS Secondary Unit Designators}
  */
 
-import { normalizeAddressToken } from "#address/key"
+import { normalizeAddressToken } from "#names/normalize"
 
 /**
  * Canonical USPS secondary unit designator → recognized variants.

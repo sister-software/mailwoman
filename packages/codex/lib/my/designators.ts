@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   Malaysia designators in Malay: the delivery service, premise, floor
@@ -14,10 +14,10 @@
  * @see {@link https://en.wiktionary.org/wiki/saya Wiktionary saya}
  */
 
-import type { PostalDesignatorTable } from "#designators/concepts"
+import { type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
+import { EN_LATN_DESIGNATORS, MS_LATN_DESIGNATORS } from "#designators/language-lexicons"
 
 const UPU_MALAYSIA = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/mysEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 
 /**
  * Malaysia's designator rows, each carrying the published list it was checked against.
@@ -61,41 +61,9 @@ export const MY_POSTAL_DESIGNATORS: PostalDesignatorTable = {
 			language: "ms",
 			source: `${WIKTIONARY}tingkat`,
 		},
-		{
-			spelling: "dekat",
-			abbreviations: [],
-			script: "Latn",
-			position: "prefix",
-			concept: "near",
-			language: "ms",
-			source: `${WIKTIONARY}dekat`,
-		},
-		{
-			spelling: "near",
-			abbreviations: [],
-			script: "Latn",
-			position: "prefix",
-			concept: "near",
-			language: "en",
-			source: `${WIKTIONARY}near#Translations`,
-		},
-		{
-			spelling: "near me",
-			abbreviations: [],
-			script: "Latn",
-			position: "standalone",
-			concept: "near_asker",
-			language: "en",
-			source: `composed from the near row and the first-person pronoun (Wiktionary ${WIKTIONARY}me)`,
-		},
-		{
-			spelling: "dekat saya",
-			abbreviations: [],
-			script: "Latn",
-			position: "standalone",
-			concept: "near_asker",
-			language: "ms",
-			source: `composed from the near row and the first-person pronoun (Wiktionary ${WIKTIONARY}saya)`,
-		},
+		MS_LATN_DESIGNATORS.near_dekat!,
+		EN_LATN_DESIGNATORS.near_near_3!,
+		EN_LATN_DESIGNATORS.near_asker_near_me!,
+		MS_LATN_DESIGNATORS.near_asker_dekat_saya!,
 	],
 }

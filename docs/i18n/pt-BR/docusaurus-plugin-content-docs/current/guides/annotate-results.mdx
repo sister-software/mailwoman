@@ -30,7 +30,7 @@ Salve este arquivo como `annotate.ts`. `composeAnnotators` executa cada anotador
 
 ```ts
 import { composeAnnotators, toNative, toOpenCage } from "@mailwoman/annotations"
-import { countryReferenceAnnotator } from "@mailwoman/codex/country"
+import { countryReferenceAnnotator } from "@mailwoman/annotations/country-reference"
 import { coordinateFormatAnnotator } from "@mailwoman/spatial"
 
 const annotate = composeAnnotators([coordinateFormatAnnotator, countryReferenceAnnotator])

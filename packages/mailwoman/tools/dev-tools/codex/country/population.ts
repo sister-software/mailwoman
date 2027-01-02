@@ -110,7 +110,7 @@ export async function generateCountryPopulation(
 		})
 		.join("\n")
 
-	const header = `${spdxHeaderText(SourceHeaderSyntax.Slash)}/**
+	const header = `${spdxHeaderText(SourceHeaderSyntax.Slash, "packages/codex/lib/country/population.ts")}/**
  *   generated — do not edit by hand. Per-country population, derived from GeoNames countryInfo.txt
  *   (https://download.geonames.org/export/dump/countryInfo.txt, CC-BY-4.0). Estimates are
  *   census-vintage; a prominence race reads the magnitude, not the currency. Countries GeoNames

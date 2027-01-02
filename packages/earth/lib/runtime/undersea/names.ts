@@ -68,7 +68,7 @@ export const UNDERSEA_ATTRIBUTION = "GEBCO Gazetteer of Undersea Feature Names"
  * A name's match key: diacritics removed, case and whitespace folded.
  */
 export function underseaNameKey(name: string): string {
-	return foldCaseWhitespace(stripCombiningMarks(name.normalize("NFD")))
+	return foldCaseWhitespace(stripCombiningMarks(name))
 }
 
 const KIND_PREFERENCE: Record<UnderseaGeometryKind, number> = { line: 0, polygon: 1, point: 2 }

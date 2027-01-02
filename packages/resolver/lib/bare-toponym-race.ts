@@ -14,6 +14,7 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
+import { foldForKey } from "@mailwoman/codex/names/normalize"
 import { loneValueNode } from "@mailwoman/core/decoder"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
@@ -212,13 +213,7 @@ export function shouldRegionYieldToLocality(
 }
 
 function foldForExactName(text: string): string {
-	return text
-		.normalize("NFKD")
-		.replaceAll(/[\u0300-\u036F]/gu, "")
-		.toLowerCase()
-		.replaceAll(/[.,'’]/g, "")
-		.replaceAll(/\s+/g, " ")
-		.trim()
+	return foldForKey(text, { ampersand: "space", dropPeriods: true })
 }
 
 /**

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  *   South Korea designators in Hangul: the delivery service, premise, sub-premise,
@@ -19,10 +19,9 @@
  * @see {@link https://en.wiktionary.org/wiki/내 Wiktionary 내}
  */
 
-import type { PostalDesignatorTable } from "#designators/concepts"
+import { type PostalDesignatorTable, WIKTIONARY } from "#designators/concepts"
 
 const UPU_KOREA = "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/korEn.pdf"
-const WIKTIONARY = "https://en.wiktionary.org/wiki/"
 
 /**
  * South Korea's designator rows, each carrying the published list it was checked against.
