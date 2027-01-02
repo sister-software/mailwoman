@@ -10,7 +10,6 @@
 import { ACCORDION_FLAT_GLSL } from "../accordion.ts"
 import { IGN_DITHER_GLSL } from "../dither.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
-import { FacadeClass } from "./decode.ts"
 import {
 	HORIZON_MIST_GLSL,
 	makeAuxiliaryShaders,
@@ -19,6 +18,7 @@ import {
 	RECIPE_WALL_VARYING_DECLS,
 	RECIPE_WALL_VERTEX_DECLS,
 } from "./auxiliary-glsl.ts"
+import { FacadeClass } from "./decode.ts"
 
 /**
  * Meters the storey grid starts above a building's base, matching Arnis's `GROUND_FLOOR_BONUS`.
