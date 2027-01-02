@@ -44397,5 +44397,5611 @@
 				}
 			]
 		}
+	},
+	{
+		"id": "dome-of-the-rock",
+		"name": "Dome of the Rock",
+		"wikidata": "Q172077",
+		"osm": "way/4709536",
+		"anchor": [35.2352969, 31.7780175],
+		"height": 35.3,
+		"yaw": 351.2,
+		"color": "#e8b93a",
+		"suppressRadius": 45,
+		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[35.2353611, 31.7782462],
+			[35.2351492, 31.7782214],
+			[35.2350227, 31.7780734],
+			[35.2350564, 31.7778923],
+			[35.2352301, 31.7777848],
+			[35.2354423, 31.7778132],
+			[35.2355688, 31.7779609],
+			[35.2355357, 31.7781542],
+			[35.2353611, 31.7782462]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Dome of the Rock 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:ps-jrs-dome-of-the-rock@v1",
+			"workYear": 692,
+			"confirmedPublicDomainDate": "0692-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed 691-692 CE under Umayyad Caliph Abd al-Malik; seventh-century monument in the public domain worldwide. Original low-poly procedural mesh constructed from published architectural dimensions and OSM footprint.",
+			"upstreamSourceRef": "unesco-jerusalem-dome-of-the-rock",
+			"exclusions": [
+				"Underlying historic monument (Dome of the Rock, completed 691-692 CE, UNESCO World Heritage List #148) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Dome of the Rock LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Dome of the Rock GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Dome of the Rock LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Dome of the Rock.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Dome of the Rock mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Dome of the Rock mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Dome of the Rock mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old City of Jerusalem and its Walls",
+							"url": "https://whc.unesco.org/en/list/148/",
+							"citation": "UNESCO World Heritage List #148 (Dome of the Rock, 691-692 CE)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/148/",
+			"path": "landmarks/dome-of-the-rock/9e8f0bed-lod0.glb",
+			"sha256": "9e8f0bed55562b085e23c37707589fbf79e99e7b25397f22a240e668fc5ea1d7",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/dome-of-the-rock/9e8f0bed-lod0.glb",
+					"sha256": "9e8f0bed55562b085e23c37707589fbf79e99e7b25397f22a240e668fc5ea1d7",
+					"minPixels": 40,
+					"triangles": 4074,
+					"bytes": 249308
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/dome-of-the-rock/b796ce3d-lod1.glb",
+					"sha256": "b796ce3da3a596e31898ffe798cf754d77429fc53832b5e49a2e6e18535a1e68",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1220,
+					"bytes": 66964
+				}
+			]
+		}
+	},
+	{
+		"id": "galata-tower",
+		"name": "Galata Tower",
+		"wikidata": "Q91274",
+		"osm": "way/23236783",
+		"anchor": [28.9742134, 41.0256342],
+		"height": 62.6,
+		"yaw": 0,
+		"color": "#b8aa96",
+		"suppressRadius": 28,
+		"foundationSkirtM": 4.2,
+		"suppressPolygon": [
+			[28.9741101, 41.0256313],
+			[28.9741169, 41.0256062],
+			[28.9741317, 41.0255872],
+			[28.9741601, 41.0255674],
+			[28.9741918, 41.0255579],
+			[28.9742258, 41.0255568],
+			[28.9742584, 41.025564],
+			[28.9742862, 41.0255788],
+			[28.9743061, 41.0255997],
+			[28.9743159, 41.0256242],
+			[28.9743146, 41.0256499],
+			[28.9743024, 41.0256739],
+			[28.9742805, 41.0256935],
+			[28.9742514, 41.0257067],
+			[28.9742181, 41.0257121],
+			[28.9741843, 41.025709],
+			[28.9741537, 41.0256979],
+			[28.9741295, 41.0256798],
+			[28.9741144, 41.0256568],
+			[28.9741101, 41.0256313]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Galata Tower 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:tr-34-galata-tower@v1",
+			"workYear": 1348,
+			"confirmedPublicDomainDate": "1348-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Built in 1348 by the Genoese colony of Pera as Christea Turris (Tower of Christ); historic monument in the public domain worldwide. Listed on UNESCO's Tentative List (Ref. 6468, Trading Posts and Fortifications on Genoese Trade Routes from the Mediterranean to the Black Sea).",
+			"upstreamSourceRef": "unesco-tentative-6468-genoese-galata-tower",
+			"exclusions": [
+				"Underlying medieval public-domain monument (Galata Tower / Christea Turris, 1348) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation for Galata Tower.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						},
+						{
+							"label": "Wikipedia — Galata Tower",
+							"url": "https://en.wikipedia.org/wiki/Galata_Tower",
+							"citation": "Galata Tower (Christea Turris, completed 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering of Galata Tower.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Galata Tower LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Galata Tower GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Galata Tower LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution depicting Galata Tower.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting Galata Tower.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download of Mailwoman's original Galata Tower mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Galata Tower mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Galata Tower mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Galata Tower mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain Galata Tower monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery of Mailwoman's original Galata Tower mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Tentative List #6468 — Genoese Trade Routes",
+							"url": "https://whc.unesco.org/en/tentativelists/6468/",
+							"citation": "UNESCO Tentative List Ref. 6468 (Galata Tower, 1348)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/tentativelists/6468/",
+			"path": "landmarks/galata-tower/10f03041-lod0.glb",
+			"sha256": "10f0304103b13d2cb400c348271fcbc97f89e0cfffb6f5e67ddb07d315c8e2c7",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/galata-tower/10f03041-lod0.glb",
+					"sha256": "10f0304103b13d2cb400c348271fcbc97f89e0cfffb6f5e67ddb07d315c8e2c7",
+					"minPixels": 40,
+					"triangles": 3284,
+					"bytes": 200364
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/galata-tower/97815df0-lod1.glb",
+					"sha256": "97815df091a2a7dd292de0fa7e1d9d4caef155ed5f72d4205287d4cec1e129a1",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 336,
+					"bytes": 20944
+				}
+			]
+		}
+	},
+	{
+		"id": "gateway-of-india",
+		"name": "Gateway of India",
+		"wikidata": "Q864862",
+		"osm": "way/28845634",
+		"anchor": [72.8345616, 18.9219628],
+		"height": 26,
+		"yaw": 321.97,
+		"color": "#d8b97e",
+		"suppressRadius": 34,
+		"foundationSkirtM": 3.2,
+		"suppressPolygon": [
+			[72.8343573, 18.9218907],
+			[72.8344519, 18.9219607],
+			[72.8344342, 18.9219821],
+			[72.8344675, 18.9220068],
+			[72.834473, 18.9220002],
+			[72.8345571, 18.9220625],
+			[72.8345516, 18.922069],
+			[72.83458, 18.92209],
+			[72.8345977, 18.9220686],
+			[72.8346837, 18.9221323],
+			[72.8347646, 18.9220346],
+			[72.8346794, 18.9219715],
+			[72.8346969, 18.9219504],
+			[72.8346662, 18.9219277],
+			[72.8346619, 18.9219329],
+			[72.8345784, 18.921871],
+			[72.8345826, 18.9218658],
+			[72.8345495, 18.9218413],
+			[72.8345321, 18.9218624],
+			[72.8344382, 18.9217929],
+			[72.8343573, 18.9218907]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Gateway of India 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:in-mh-gateway-of-india@v1",
+			"workYear": 1924,
+			"confirmedPublicDomainDate": "2020-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Designed by George Wittet (d. 1926) and inaugurated 4 December 1924. Architectural copyright expired end of 1986 in India (Indian Copyright Act, 1957, Section 22, life + 60 years), end of 1996 in life + 70 jurisdictions, and 1 January 2020 in the United States for a 1924 published work. Original low-poly procedural mesh authored from published dimensions and OSM footprint.",
+			"upstreamSourceRef": "britannica-gateway-of-india",
+			"exclusions": [
+				"Underlying public-domain monument (Gateway of India, completed 1924, architect George Wittet, d. 1926) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						},
+						{
+							"label": "Wikidata — Q864862 (Gateway of India)",
+							"url": "https://www.wikidata.org/wiki/Q864862",
+							"citation": "Wikidata entity Q864862"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Gateway of India LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Gateway of India GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Gateway of India LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Gateway of India.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Gateway of India mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Gateway of India mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Gateway of India mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Encyclopaedia Britannica — Gateway of India",
+							"url": "https://www.britannica.com/topic/Gateway-of-India",
+							"citation": "Britannica: Gateway of India (George Wittet, completed 1924)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://en.wikipedia.org/wiki/Gateway_of_India",
+			"path": "landmarks/gateway-of-india/b750d31f-lod0.glb",
+			"sha256": "b750d31f811de3247d9822ce4f4d316e3771dff7f84dbe45ef7c22d6ba96e735",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/gateway-of-india/b750d31f-lod0.glb",
+					"sha256": "b750d31f811de3247d9822ce4f4d316e3771dff7f84dbe45ef7c22d6ba96e735",
+					"minPixels": 40,
+					"triangles": 3680,
+					"bytes": 238548
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/gateway-of-india/9085b7f7-lod1.glb",
+					"sha256": "9085b7f7a9704f6f92fa7962e2f765f80e9ea38a34227038a6d7f4c98fb7dddc",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 512,
+					"bytes": 33420
+				}
+			]
+		}
+	},
+	{
+		"id": "golden-temple-amritsar",
+		"name": "Golden Temple (Harmandir Sahib)",
+		"wikidata": "Q180422",
+		"osm": "way/705233057",
+		"anchor": [74.8765357, 31.619971],
+		"height": 23.8,
+		"yaw": 32.6,
+		"color": "#d8ad3b",
+		"suppressRadius": 48,
+		"foundationSkirtM": 2.5,
+		"suppressPolygon": [
+			[74.8766197, 31.6198986],
+			[74.8765521, 31.619887],
+			[74.8764108, 31.6199662],
+			[74.8764521, 31.6200196],
+			[74.8764916, 31.6200708],
+			[74.8766337, 31.6199911],
+			[74.8766437, 31.6199295],
+			[74.8766197, 31.6198986]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Golden Temple (Harmandir Sahib) 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:in-pb-golden-temple-amritsar@v1",
+			"workYear": 1830,
+			"confirmedPublicDomainDate": "1910-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed originally in 1604 and clad in white marble and gilded gold copper plates in 1830 under Maharaja Ranjit Singh (d. 1839). Historic monument >190 years old in the public domain worldwide. Original low-poly procedural mesh constructed from published architectural dimensions and OSM footprint.",
+			"upstreamSourceRef": "international-ffs-public-domain",
+			"exclusions": [
+				"Underlying historic public-domain monument (Sri Harmandir Sahib, founded 1604 and gilded 1830 under Maharaja Ranjit Singh, d. 1839) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						},
+						{
+							"label": "Wikidata Q180422 — Golden Temple",
+							"url": "https://www.wikidata.org/wiki/Q180422",
+							"citation": "Wikidata entity Q180422 (Amritsar, Punjab, India)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Golden Temple LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Golden Temple GLB.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Golden Temple LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Golden Temple.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Golden Temple mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Golden Temple mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Golden Temple mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Golden Temple (Sri Harmandir Sahib) — historical & architectural reference",
+							"url": "https://en.wikipedia.org/wiki/Golden_Temple",
+							"citation": "Harmandir Sahib (completed 1604; gilded 1830 under Maharaja Ranjit Singh, d. 1839)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://en.wikipedia.org/wiki/Golden_Temple",
+			"path": "landmarks/golden-temple-amritsar/d0091c7f-lod0.glb",
+			"sha256": "d0091c7f89367a94ccee475948107e4c7130b746180a3e7964cc63ac790aec80",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/golden-temple-amritsar/d0091c7f-lod0.glb",
+					"sha256": "d0091c7f89367a94ccee475948107e4c7130b746180a3e7964cc63ac790aec80",
+					"minPixels": 40,
+					"triangles": 4308,
+					"bytes": 283560
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/golden-temple-amritsar/e91991e8-lod1.glb",
+					"sha256": "e91991e8dfaa1ed5b6896482f96c4501db39ee50a07bcd39841668dad3437fdb",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 800,
+					"bytes": 53408
+				}
+			]
+		}
+	},
+	{
+		"id": "great-mosque-of-djenne",
+		"name": "Great Mosque of Djenné",
+		"wikidata": "Q683632",
+		"osm": "relation/11916275",
+		"anchor": [-4.5554664, 13.9050973],
+		"height": 20.1,
+		"yaw": 0.99,
+		"color": "#b98a60",
+		"suppressRadius": 58,
+		"foundationSkirtM": 2,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Great Mosque of Djenné 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:ml-5-great-mosque-of-djenne@v1",
+			"workYear": 1907,
+			"confirmedPublicDomainDate": "1907-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed in 1907 under master mason Ismaila Traoré on the site of the 13th-century mosque; Sudano-Sahelian earthen monument in the public domain worldwide. Original low-poly procedural mesh constructed from published architectural dimensions and OSM footprint.",
+			"upstreamSourceRef": "unesco-djenne-mosque",
+			"exclusions": [
+				"Underlying historic public-domain monument (Great Mosque of Djenné, rebuilt 1907) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Great Mosque of Djenné LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Great Mosque of Djenné GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Great Mosque of Djenné LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Great Mosque of Djenné.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Great Mosque of Djenné mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Great Mosque of Djenné mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Great Mosque of Djenné mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Old Towns of Djenné",
+							"url": "https://whc.unesco.org/en/list/116/",
+							"citation": "UNESCO World Heritage List #116 (Great Mosque of Djenné, rebuilt 1907)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/116/",
+			"path": "landmarks/great-mosque-of-djenne/86a465be-lod0.glb",
+			"sha256": "86a465be560bd8fc72593ddface6b004c2537d6d4929b637f6b86ce2f3338842",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/great-mosque-of-djenne/86a465be-lod0.glb",
+					"sha256": "86a465be560bd8fc72593ddface6b004c2537d6d4929b637f6b86ce2f3338842",
+					"minPixels": 40,
+					"triangles": 4712,
+					"bytes": 318420
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/great-mosque-of-djenne/d19274ae-lod1.glb",
+					"sha256": "d19274aeda9b1e8531951a2f67dc9811b4b2eca6da7732e707e036f92e5ba7f5",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1668,
+					"bytes": 114896
+				}
+			]
+		}
+	},
+	{
+		"id": "hawa-mahal",
+		"name": "Hawa Mahal",
+		"wikidata": "Q836531",
+		"osm": "node/542886858",
+		"anchor": [75.8268652, 26.923932],
+		"height": 15.8,
+		"yaw": 14.57,
+		"color": "#d87a6c",
+		"suppressRadius": 48,
+		"foundationSkirtM": 2,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Hawa Mahal 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:in-rj-hawa-mahal@v1",
+			"workYear": 1799,
+			"confirmedPublicDomainDate": "1799-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed in 1799 by architect Lal Chand Ustad; historic Rajput palace monument within the UNESCO Jaipur City World Heritage site, in the public domain worldwide. Original low-poly procedural mesh authored from published architectural descriptions and OSM anchor coordinates.",
+			"upstreamSourceRef": "unesco-jaipur-city-hawa-mahal",
+			"exclusions": [
+				"Underlying historic public-domain monument (Hawa Mahal, Jaipur, completed 1799) and OpenStreetMap factual coordinate data are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Hawa Mahal LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Hawa Mahal GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Hawa Mahal LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting Hawa Mahal.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Hawa Mahal mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Hawa Mahal mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Hawa Mahal mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Jaipur City, Rajasthan",
+							"url": "https://whc.unesco.org/en/list/1605/",
+							"citation": "UNESCO World Heritage List #1605 (Jaipur City, including Hawa Mahal, 1799)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/1605/",
+			"path": "landmarks/hawa-mahal/14731bc6-lod0.glb",
+			"sha256": "14731bc6010ac5a16a11d1d20d71e6355e78fd468895ce3dcb1cbe1a185b7da8",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/hawa-mahal/14731bc6-lod0.glb",
+					"sha256": "14731bc6010ac5a16a11d1d20d71e6355e78fd468895ce3dcb1cbe1a185b7da8",
+					"minPixels": 40,
+					"triangles": 4028,
+					"bytes": 261020
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/hawa-mahal/1056af5f-lod1.glb",
+					"sha256": "1056af5f9d0b6e6f73b2560332a6752f9212726c1ccf8517263c1ef3ea4b718a",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 680,
+					"bytes": 44160
+				}
+			]
+		}
+	},
+	{
+		"id": "india-gate",
+		"name": "India Gate",
+		"wikidata": "Q245347",
+		"osm": "way/361709652",
+		"anchor": [77.2294925, 28.6129323],
+		"height": 42,
+		"yaw": 2.2,
+		"color": "#dbc496",
+		"suppressRadius": 34,
+		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[77.2294076, 28.6130578],
+			[77.229468, 28.6130562],
+			[77.2295263, 28.613054],
+			[77.2295875, 28.6130523],
+			[77.2295845, 28.6129691],
+			[77.2295799, 28.6128869],
+			[77.2295768, 28.6128067],
+			[77.2295144, 28.6128086],
+			[77.2294537, 28.6128102],
+			[77.2293964, 28.612813],
+			[77.2294017, 28.6128974],
+			[77.2294046, 28.612969],
+			[77.2294076, 28.6130578]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "India Gate 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:in-dl-india-gate@v1",
+			"workYear": 1931,
+			"confirmedPublicDomainDate": "2015-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed in 1931; principal architect Sir Edwin Lutyens died 1 January 1944 (>80 years p.m.a.). Public domain worldwide including India (Copyright Act, 1957 life+60y expired 1 January 2005), UK/EU (life+70y expired 1 January 2015), and the United States (architectural work built before December 1, 1990).",
+			"upstreamSourceRef": "international-ffs-public-domain",
+			"exclusions": [
+				"Underlying public-domain war memorial (India Gate, completed 1931; architect Sir Edwin Lutyens d. 1 January 1944) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						},
+						{
+							"label": "Wikipedia — India Gate",
+							"url": "https://en.wikipedia.org/wiki/India_Gate",
+							"citation": "India Gate, New Delhi (42 m height, 9.1 m main arch span, Bharatpur sandstone)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of India Gate LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public India Gate GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of India Gate LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting India Gate.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original India Gate mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original India Gate mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original India Gate mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata Q245347 — India Gate",
+							"url": "https://www.wikidata.org/wiki/Q245347",
+							"citation": "Wikidata Q245347 (India Gate, completed 1931; architect Edwin Lutyens d. 1944)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://www.wikidata.org/wiki/Q245347",
+			"path": "landmarks/india-gate/2b53fdc9-lod0.glb",
+			"sha256": "2b53fdc973c36531c946ea9fa030d7f2245dc7f02ca71d0960f4f34c13a0d9d0",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/india-gate/2b53fdc9-lod0.glb",
+					"sha256": "2b53fdc973c36531c946ea9fa030d7f2245dc7f02ca71d0960f4f34c13a0d9d0",
+					"minPixels": 40,
+					"triangles": 2988,
+					"bytes": 187068
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/india-gate/0e502a8d-lod1.glb",
+					"sha256": "0e502a8d973b3c4ada2a0bd1061f7164bc5357b165d94df0e34a47dfc1faa50c",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 432,
+					"bytes": 28480
+				}
+			]
+		}
+	},
+	{
+		"id": "koutoubia-mosque",
+		"name": "Koutoubia Mosque",
+		"wikidata": "Q1137533",
+		"osm": "relation/12255861",
+		"anchor": [-7.993563, 31.6237273],
+		"height": 77,
+		"yaw": 340.64,
+		"color": "#c4775e",
+		"suppressRadius": 72,
+		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[-7.9941087, 31.623791],
+			[-7.9940931, 31.6237989],
+			[-7.9940581, 31.623814],
+			[-7.9940108, 31.6238355],
+			[-7.9939626, 31.6238573],
+			[-7.9939102, 31.6238812],
+			[-7.9938266, 31.6239194],
+			[-7.9936251, 31.6240111],
+			[-7.993367, 31.6241286],
+			[-7.9932733, 31.6241566],
+			[-7.9932446, 31.6241652],
+			[-7.9931951, 31.6240451],
+			[-7.9931599, 31.6239503],
+			[-7.9931455, 31.6239149],
+			[-7.9930338, 31.6236712],
+			[-7.993008, 31.6236153],
+			[-7.9930722, 31.6235937],
+			[-7.9932103, 31.6235474],
+			[-7.9932571, 31.623531],
+			[-7.9932658, 31.6235287],
+			[-7.9933356, 31.6235053],
+			[-7.9934152, 31.6234785],
+			[-7.9934272, 31.6234736],
+			[-7.9934762, 31.6234579],
+			[-7.9935628, 31.6234301],
+			[-7.9936256, 31.6234079],
+			[-7.9936872, 31.6233872],
+			[-7.9938297, 31.6233394],
+			[-7.9938907, 31.6233188],
+			[-7.9938996, 31.623338],
+			[-7.9939081, 31.6233561],
+			[-7.9939324, 31.6233479],
+			[-7.9939586, 31.6234041],
+			[-7.9939339, 31.6234125],
+			[-7.993945, 31.6234348],
+			[-7.99397, 31.6234264],
+			[-7.9939992, 31.6234887],
+			[-7.9939746, 31.6234976],
+			[-7.9939836, 31.623517],
+			[-7.9940082, 31.6235086],
+			[-7.9940353, 31.6235656],
+			[-7.9940717, 31.6236422],
+			[-7.994097, 31.6236953],
+			[-7.9940711, 31.6237043],
+			[-7.9941087, 31.623791]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Koutoubia Mosque 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:ma-07-koutoubia-mosque@v1",
+			"workYear": 1199,
+			"confirmedPublicDomainDate": "1199-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed in 1199 during the Almohad dynasty; ancient/medieval monument in the public domain worldwide. Original low-poly procedural mesh constructed from published architectural dimensions and OSM footprint.",
+			"upstreamSourceRef": "unesco-marrakesh-koutoubia",
+			"exclusions": [
+				"Underlying medieval public-domain monument (Koutoubia Mosque, Marrakesh, completed 1199) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Koutoubia Mosque LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Koutoubia Mosque GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Koutoubia Mosque LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Koutoubia Mosque.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Koutoubia Mosque mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Koutoubia Mosque mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Koutoubia Mosque mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Medina of Marrakesh",
+							"url": "https://whc.unesco.org/en/list/331/",
+							"citation": "UNESCO World Heritage List #331 (Medina of Marrakesh, Koutoubia Mosque, 1199)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/331/",
+			"path": "landmarks/koutoubia-mosque/dd98bc39-lod0.glb",
+			"sha256": "dd98bc3979c8b8bc1dcb75e4222f71d2bccdba94bd109535f4b3509b1f874b49",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/koutoubia-mosque/dd98bc39-lod0.glb",
+					"sha256": "dd98bc3979c8b8bc1dcb75e4222f71d2bccdba94bd109535f4b3509b1f874b49",
+					"minPixels": 40,
+					"triangles": 3508,
+					"bytes": 206088
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/koutoubia-mosque/e265b698-lod1.glb",
+					"sha256": "e265b698426e88beae9ccf0a2a99083a152ddb321fa317b4b7cc55e5331177b6",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 624,
+					"bytes": 37632
+				}
+			]
+		}
+	},
+	{
+		"id": "mosque-of-muhammad-ali",
+		"name": "Mosque of Muhammad Ali",
+		"wikidata": "Q652046",
+		"osm": "relation/446128",
+		"anchor": [31.2596311, 30.029064],
+		"height": 82,
+		"yaw": 42.75,
+		"color": "#e6d8be",
+		"suppressRadius": 75,
+		"foundationSkirtM": 4.5,
+		"suppressPolygon": [
+			[31.2598177, 30.028569],
+			[31.2596491, 30.028706],
+			[31.2594086, 30.0289015],
+			[31.2592138, 30.0290563],
+			[31.2590243, 30.0292069],
+			[31.2592429, 30.0294104],
+			[31.259421, 30.0295762],
+			[31.2594447, 30.0295582],
+			[31.2597868, 30.0292829],
+			[31.2600344, 30.029084],
+			[31.2602082, 30.0289443],
+			[31.260184, 30.0289218],
+			[31.260195, 30.0289132],
+			[31.2601604, 30.0288799],
+			[31.26015, 30.0288881],
+			[31.2600974, 30.0288384],
+			[31.2601087, 30.0288296],
+			[31.2600989, 30.0288201],
+			[31.2601485, 30.0287807],
+			[31.2599979, 30.0286386],
+			[31.2599483, 30.0286781],
+			[31.2599382, 30.0286686],
+			[31.2599287, 30.0286761],
+			[31.2598742, 30.0286242],
+			[31.2598841, 30.0286164],
+			[31.2598495, 30.0285831],
+			[31.2598404, 30.0285902],
+			[31.2598177, 30.028569]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Mosque of Muhammad Ali 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:eg-c-mosque-of-muhammad-ali@v1",
+			"workYear": 1848,
+			"confirmedPublicDomainDate": "1949-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed in 1848 (commissioned by Muhammad Ali Pasha, designed by Yusuf Bushnaq) in the Citadel of Cairo; public domain worldwide due to age and historic heritage status under UNESCO World Heritage List #89 (Historic Cairo).",
+			"upstreamSourceRef": "unesco-whc-89",
+			"exclusions": [
+				"Underlying historic monument (Mosque of Muhammad Ali, completed 1848, UNESCO World Heritage List #89) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Mosque of Muhammad Ali LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Mosque of Muhammad Ali GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Mosque of Muhammad Ali LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Mosque of Muhammad Ali.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Mosque of Muhammad Ali mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Mosque of Muhammad Ali mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Mosque of Muhammad Ali mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Historic Cairo",
+							"url": "https://whc.unesco.org/en/list/89/",
+							"citation": "UNESCO World Heritage List #89 (Historic Cairo, Citadel and Mosque of Muhammad Ali, 1848)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/89/",
+			"path": "landmarks/mosque-of-muhammad-ali/5df0fef7-lod0.glb",
+			"sha256": "5df0fef7225542f78b9f9220eabb2dd3fcac925ef4d9c3a5ab8d9632a6fa768a",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/mosque-of-muhammad-ali/5df0fef7-lod0.glb",
+					"sha256": "5df0fef7225542f78b9f9220eabb2dd3fcac925ef4d9c3a5ab8d9632a6fa768a",
+					"minPixels": 40,
+					"triangles": 4440,
+					"bytes": 215308
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/mosque-of-muhammad-ali/e0cf53fa-lod1.glb",
+					"sha256": "e0cf53fa0260ecc89c20feb3ba5348d47042263d3fbb0d3bdf64d36e2caacd04",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1492,
+					"bytes": 96544
+				}
+			]
+		}
+	},
+	{
+		"id": "mysore-palace",
+		"name": "Mysore Palace (Amba Vilas Palace)",
+		"wikidata": "Q456575",
+		"osm": "relation/5367659",
+		"anchor": [76.6542451, 12.3052282],
+		"height": 44.2,
+		"yaw": 3.85,
+		"color": "#e3d7c3",
+		"suppressRadius": 88,
+		"foundationSkirtM": 2.2,
+		"suppressPolygon": [
+			[76.6549869, 12.3057394],
+			[76.6549882, 12.3057519],
+			[76.6548182, 12.3057654],
+			[76.6548139, 12.3057159],
+			[76.6546959, 12.3057271],
+			[76.6546345, 12.3057328],
+			[76.6546305, 12.3056696],
+			[76.6546299, 12.3056593],
+			[76.6545709, 12.3056632],
+			[76.6545715, 12.3056717],
+			[76.6545175, 12.3056757],
+			[76.6545057, 12.3056762],
+			[76.6545127, 12.3057597],
+			[76.654484, 12.3057624],
+			[76.654488, 12.3058309],
+			[76.6544109, 12.3058373],
+			[76.654406, 12.3057693],
+			[76.6543663, 12.3057721],
+			[76.6543627, 12.3056618],
+			[76.6542508, 12.3056717],
+			[76.6542464, 12.3056164],
+			[76.6539217, 12.3056364],
+			[76.6539159, 12.3054521],
+			[76.6536574, 12.3054655],
+			[76.6533156, 12.3054837],
+			[76.6532931, 12.3051672],
+			[76.6533339, 12.3051642],
+			[76.6533304, 12.3050872],
+			[76.6533522, 12.3050863],
+			[76.6533495, 12.3050135],
+			[76.6534366, 12.3050064],
+			[76.653433, 12.3049585],
+			[76.653354, 12.3049639],
+			[76.6533516, 12.3049294],
+			[76.6533913, 12.3048832],
+			[76.6534512, 12.3048586],
+			[76.6535626, 12.3048496],
+			[76.6535768, 12.3051091],
+			[76.653364, 12.3051202],
+			[76.6533644, 12.3051602],
+			[76.6536277, 12.3051445],
+			[76.6536351, 12.305212],
+			[76.6536802, 12.3052085],
+			[76.6536633, 12.304842],
+			[76.6539662, 12.3048231],
+			[76.6539644, 12.3047948],
+			[76.6545282, 12.3047687],
+			[76.6546516, 12.3047611],
+			[76.6549042, 12.3047451],
+			[76.6549053, 12.3047566],
+			[76.6549191, 12.304755],
+			[76.6549223, 12.3047877],
+			[76.6549081, 12.3047892],
+			[76.6549153, 12.3048738],
+			[76.6549293, 12.3048724],
+			[76.6549315, 12.304902],
+			[76.6549177, 12.3049033],
+			[76.654919, 12.3049152],
+			[76.6549392, 12.305162],
+			[76.6549433, 12.3052123],
+			[76.6549496, 12.3052875],
+			[76.65495, 12.3052934],
+			[76.6549542, 12.3053436],
+			[76.6549548, 12.3053495],
+			[76.6549746, 12.3055932],
+			[76.6549753, 12.3056021],
+			[76.6549887, 12.3056006],
+			[76.6549924, 12.3056312],
+			[76.6549783, 12.3056328],
+			[76.6549845, 12.3057108],
+			[76.6549964, 12.3057097],
+			[76.6549992, 12.3057382],
+			[76.6549869, 12.3057394]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Mysore Palace (Amba Vilas Palace) 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:in-ka-mysore-palace@v1",
+			"workYear": 1912,
+			"confirmedPublicDomainDate": "1983-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed in 1912 by architect Henry Irwin (d. 5 August 1922). Copyright expired in India (1982 under life+60) and worldwide; pre-1930 work in the US public domain. Original procedural 3D model constructed from published architectural dimensions and OSM footprint.",
+			"upstreamSourceRef": "mysore-palace-board",
+			"exclusions": [
+				"Underlying public-domain monument (Mysore Palace / Amba Vilas Palace, completed 1912; architect Henry Irwin d. 1922) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						},
+						{
+							"label": "Henry Irwin biography — Wikipedia",
+							"url": "https://en.wikipedia.org/wiki/Henry_Irwin",
+							"citation": "Henry Irwin (1841–1922), died 5 August 1922"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						},
+						{
+							"label": "Henry Irwin biography — Wikipedia",
+							"url": "https://en.wikipedia.org/wiki/Henry_Irwin",
+							"citation": "Henry Irwin (1841–1922), died 5 August 1922"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Mysore Palace LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Mysore Palace GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Mysore Palace LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting Mysore Palace.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Mysore Palace mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						},
+						{
+							"label": "Henry Irwin biography — Wikipedia",
+							"url": "https://en.wikipedia.org/wiki/Henry_Irwin",
+							"citation": "Henry Irwin (1841–1922), died 5 August 1922"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Mysore Palace mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Mysore Palace mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Mysore Palace Board — Government of Karnataka",
+							"url": "https://mysorepalace.karnataka.gov.in/",
+							"citation": "Amba Vilas Palace, completed 1912"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://mysorepalace.karnataka.gov.in/",
+			"path": "landmarks/mysore-palace/4c76ca80-lod0.glb",
+			"sha256": "4c76ca8021d030d8ec886540e8d842740d4d5ec1f5fc2d074e9b0d21614e6220",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/mysore-palace/4c76ca80-lod0.glb",
+					"sha256": "4c76ca8021d030d8ec886540e8d842740d4d5ec1f5fc2d074e9b0d21614e6220",
+					"minPixels": 40,
+					"triangles": 4960,
+					"bytes": 281688
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/mysore-palace/d0187c96-lod1.glb",
+					"sha256": "d0187c964cb289bd2eed3bed60b80835fe0e7d7183262c85af98b3e4f726f561",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1344,
+					"bytes": 88044
+				}
+			]
+		}
+	},
+	{
+		"id": "qutb-minar",
+		"name": "Qutb Minar",
+		"wikidata": "Q187635",
+		"osm": "way/369140381",
+		"anchor": [77.1854501, 28.5244172],
+		"height": 72.5,
+		"yaw": 1.36,
+		"color": "#a8523d",
+		"suppressRadius": 26,
+		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[77.1854212, 28.5244758],
+			[77.1854438, 28.5244809],
+			[77.1854671, 28.5244794],
+			[77.1854886, 28.5244715],
+			[77.1855062, 28.524458],
+			[77.1855181, 28.5244403],
+			[77.1855229, 28.5244203],
+			[77.1855203, 28.5243999],
+			[77.1855104, 28.5243813],
+			[77.1854943, 28.5243664],
+			[77.1854737, 28.5243567],
+			[77.1854507, 28.5243533],
+			[77.1854276, 28.5243565],
+			[77.1854101, 28.5243639],
+			[77.1853955, 28.5243751],
+			[77.1853847, 28.5243894],
+			[77.1853787, 28.5244057],
+			[77.1853778, 28.5244227],
+			[77.185382, 28.5244394],
+			[77.1853912, 28.5244545],
+			[77.1854045, 28.5244669],
+			[77.1854212, 28.5244758]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Qutb Minar 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:in-dl-qutb-minar@v1",
+			"workYear": 1368,
+			"confirmedPublicDomainDate": "1468-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Begun 1199 by Qutb-ud-din Aibak (d. 1210), middle tiers by Iltutmish, upper tiers rebuilt 1368 by Firuz Shah Tughlaq; UNESCO World Heritage Site #233. Monument is in the public domain worldwide.",
+			"upstreamSourceRef": "unesco-delhi-qutb-minar",
+			"exclusions": [
+				"Underlying medieval public-domain monument (Qutb Minar, begun 1199, upper tiers 1368) and factual UNESCO/OpenStreetMap footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Qutb Minar LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Qutb Minar GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Qutb Minar LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting Qutb Minar.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Qutb Minar mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Qutb Minar mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Qutb Minar mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Qutb Minar and its Monuments, Delhi",
+							"url": "https://whc.unesco.org/en/list/233/",
+							"citation": "UNESCO World Heritage List #233 (Qutb Minar, begun 1199, upper tiers 1368)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/233/",
+			"path": "landmarks/qutb-minar/767f0f69-lod0.glb",
+			"sha256": "767f0f69b9694e5ed049b5f7118b5f71d99efb083cd594ab615805aa4bef26e4",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/qutb-minar/767f0f69-lod0.glb",
+					"sha256": "767f0f69b9694e5ed049b5f7118b5f71d99efb083cd594ab615805aa4bef26e4",
+					"minPixels": 40,
+					"triangles": 3496,
+					"bytes": 219004
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/qutb-minar/9d2c2de6-lod1.glb",
+					"sha256": "9d2c2de65f65eb18c57b72db38bad55507f05194dadc4da4be309473ac904e67",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 440,
+					"bytes": 26864
+				}
+			]
+		}
+	},
+	{
+		"id": "red-fort-lahori-gate",
+		"name": "Red Fort — Lahori Gate",
+		"wikidata": "Q16931856",
+		"osm": "way/80429907",
+		"anchor": [77.2387251, 28.655896],
+		"height": 33,
+		"yaw": 2.28,
+		"color": "#a04637",
+		"suppressRadius": 48,
+		"foundationSkirtM": 2,
+		"suppressPolygon": [
+			[77.2388234, 28.6556722],
+			[77.2386053, 28.6556782],
+			[77.238607, 28.6557146],
+			[77.2386161, 28.6559082],
+			[77.2386272, 28.6561199],
+			[77.2388452, 28.6561139],
+			[77.2388408, 28.6560255],
+			[77.2388346, 28.6558996],
+			[77.2388288, 28.6557806],
+			[77.2388234, 28.6556722]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Red Fort — Lahori Gate 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:in-dl-red-fort-lahori-gate@v1",
+			"workYear": 1648,
+			"confirmedPublicDomainDate": "1720-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed 1648 under Shah Jahan (architect Ustad Ahmad Lahori, d. 1649); UNESCO World Heritage Site #231. Early-modern monument in the public domain worldwide. Original low-poly procedural mesh constructed from published architectural dimensions and OSM footprint.",
+			"upstreamSourceRef": "unesco-red-fort-complex",
+			"exclusions": [
+				"Underlying public-domain Mughal monument (Lahori Gate, Red Fort Complex, Old Delhi, completed 1648; Ustad Ahmad Lahori d. 1649) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Lahori Gate LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Lahori Gate GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Lahori Gate LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting Lahori Gate.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Lahori Gate mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Lahori Gate mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Lahori Gate mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Red Fort Complex",
+							"url": "https://whc.unesco.org/en/list/231/",
+							"citation": "UNESCO World Heritage List #231 (Red Fort Complex, completed 1648)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/231/",
+			"path": "landmarks/red-fort-lahori-gate/27ecaae5-lod0.glb",
+			"sha256": "27ecaae573f6fdd53c1255d9a534bee38db0055dce5085a4028f74083f90d297",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/red-fort-lahori-gate/27ecaae5-lod0.glb",
+					"sha256": "27ecaae573f6fdd53c1255d9a534bee38db0055dce5085a4028f74083f90d297",
+					"minPixels": 40,
+					"triangles": 4468,
+					"bytes": 259828
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/red-fort-lahori-gate/b605b45a-lod1.glb",
+					"sha256": "b605b45aef45a14102af8e605c8730e595075964cf78970c259c19e3f30f7c3a",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1092,
+					"bytes": 60200
+				}
+			]
+		}
+	},
+	{
+		"id": "registan-ulugh-beg-madrasah",
+		"name": "Registan — Ulugh Beg Madrasah",
+		"wikidata": "Q492144",
+		"osm": "relation/2437665",
+		"anchor": [66.974902, 39.6546455],
+		"height": 34.7,
+		"yaw": 349.23,
+		"color": "#c8a577",
+		"suppressRadius": 68,
+		"foundationSkirtM": 2.5,
+		"suppressPolygon": [
+			[66.9743468, 39.6548262],
+			[66.9743507, 39.6548295],
+			[66.9743563, 39.6548321],
+			[66.9743627, 39.6548331],
+			[66.9743691, 39.6548324],
+			[66.9743749, 39.6548302],
+			[66.9743795, 39.6548266],
+			[66.9743822, 39.6548221],
+			[66.9744994, 39.6548393],
+			[66.9747894, 39.654882],
+			[66.974872, 39.6548941],
+			[66.9749545, 39.6549063],
+			[66.9751747, 39.6549386],
+			[66.9752848, 39.6549548],
+			[66.9752852, 39.6549597],
+			[66.9752876, 39.6549643],
+			[66.9752919, 39.654968],
+			[66.9752975, 39.6549705],
+			[66.9753039, 39.6549714],
+			[66.9753103, 39.6549707],
+			[66.9753162, 39.6549684],
+			[66.9753207, 39.6549648],
+			[66.9753234, 39.6549602],
+			[66.975324, 39.6549552],
+			[66.9753225, 39.6549503],
+			[66.975319, 39.6549461],
+			[66.9753139, 39.654943],
+			[66.9753111, 39.6549422],
+			[66.9753363, 39.6548406],
+			[66.9753687, 39.654845],
+			[66.9754006, 39.6547166],
+			[66.9754329, 39.6545864],
+			[66.9754016, 39.6545817],
+			[66.9754244, 39.6544859],
+			[66.975431, 39.6544852],
+			[66.9754368, 39.654483],
+			[66.9754415, 39.6544794],
+			[66.9754443, 39.6544749],
+			[66.9754451, 39.6544699],
+			[66.9754437, 39.6544649],
+			[66.9754403, 39.6544606],
+			[66.9754352, 39.6544575],
+			[66.975429, 39.6544557],
+			[66.9754225, 39.6544556],
+			[66.9754164, 39.6544572],
+			[66.9754112, 39.6544601],
+			[66.9754076, 39.6544642],
+			[66.9754065, 39.6544667],
+			[66.9753002, 39.6544511],
+			[66.9752964, 39.6544506],
+			[66.9749942, 39.6544061],
+			[66.9749121, 39.6543941],
+			[66.9746087, 39.6543495],
+			[66.9745013, 39.6543337],
+			[66.9744999, 39.654329],
+			[66.9744964, 39.6543248],
+			[66.9744914, 39.6543216],
+			[66.974486, 39.65432],
+			[66.9744802, 39.6543196],
+			[66.9744745, 39.6543206],
+			[66.9744694, 39.6543228],
+			[66.9744654, 39.6543261],
+			[66.9744628, 39.6543301],
+			[66.9744619, 39.6543345],
+			[66.9744627, 39.6543389],
+			[66.9744651, 39.654343],
+			[66.9744689, 39.6543464],
+			[66.9744745, 39.6543488],
+			[66.974362, 39.6548028],
+			[66.9743562, 39.6548038],
+			[66.9743512, 39.654806],
+			[66.9743472, 39.6548092],
+			[66.9743446, 39.6548132],
+			[66.9743436, 39.6548177],
+			[66.9743444, 39.6548221],
+			[66.9743468, 39.6548262]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Registan — Ulugh Beg Madrasah 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:uz-sa-registan-ulugh-beg-madrasah@v1",
+			"workYear": 1420,
+			"confirmedPublicDomainDate": "1449-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Completed in 1420 under Ulugh Beg (d. 1449) in the Timurid era; UNESCO World Heritage Site (#603). In the public domain worldwide. Original procedural mesh constructed from published architectural dimensions and OSM relation/2437665.",
+			"upstreamSourceRef": "unesco-samarkand-registan",
+			"exclusions": [
+				"Underlying historic public-domain monument (Ulugh Beg Madrasah, completed 1420, Samarkand) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						},
+						{
+							"label": "Wikidata — Ulugh Beg Madrasah (Q492144)",
+							"url": "https://www.wikidata.org/wiki/Q492144",
+							"citation": "Wikidata Q492144"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Ulugh Beg Madrasah LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Ulugh Beg Madrasah GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Ulugh Beg Madrasah LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting Ulugh Beg Madrasah.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Ulugh Beg Madrasah mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Ulugh Beg Madrasah mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Ulugh Beg Madrasah mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre — Samarkand – Crossroad of Cultures",
+							"url": "https://whc.unesco.org/en/list/603/",
+							"citation": "UNESCO World Heritage List #603 (Registan / Ulugh Beg Madrasah, 1417–1420)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/list/603/",
+			"path": "landmarks/registan-ulugh-beg-madrasah/9690970c-lod0.glb",
+			"sha256": "9690970cc4eba6e57fea6c7d6fa1aa08ea71458716bb65044750878e343f5be9",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/registan-ulugh-beg-madrasah/9690970c-lod0.glb",
+					"sha256": "9690970cc4eba6e57fea6c7d6fa1aa08ea71458716bb65044750878e343f5be9",
+					"minPixels": 40,
+					"triangles": 4532,
+					"bytes": 283624
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/registan-ulugh-beg-madrasah/8233ddeb-lod1.glb",
+					"sha256": "8233ddeb25bbae6ed30e8181a049bbeda24b5ca8f080e250b998a02f60d8d558",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1528,
+					"bytes": 96932
+				}
+			]
+		}
+	},
+	{
+		"id": "shwedagon-pagoda",
+		"name": "Shwedagon Pagoda",
+		"wikidata": "Q464535",
+		"osm": "way/117379705",
+		"anchor": [96.1496008, 16.7983381],
+		"height": 99,
+		"yaw": 342.95,
+		"color": "#d8a932",
+		"suppressRadius": 72,
+		"foundationSkirtM": 4,
+		"suppressPolygon": [
+			[96.1493199, 16.7978384],
+			[96.1492062, 16.7979908],
+			[96.1491484, 16.7981715],
+			[96.1491082, 16.7981597],
+			[96.1490788, 16.7982519],
+			[96.1491195, 16.7982638],
+			[96.1490643, 16.7984363],
+			[96.1490765, 16.7986267],
+			[96.1492434, 16.7987213],
+			[96.1494234, 16.7987741],
+			[96.1494143, 16.7988025],
+			[96.1494989, 16.7988273],
+			[96.1495088, 16.7987963],
+			[96.149688, 16.7988488],
+			[96.1498802, 16.798841],
+			[96.1499947, 16.798692],
+			[96.1500503, 16.7985182],
+			[96.1500658, 16.7985228],
+			[96.1500964, 16.7984268],
+			[96.1500816, 16.7984224],
+			[96.1501342, 16.7982581],
+			[96.1501471, 16.7980774],
+			[96.1499931, 16.7979721],
+			[96.1497922, 16.7979132],
+			[96.1498077, 16.7978648],
+			[96.149706, 16.797835],
+			[96.1496905, 16.7978833],
+			[96.1495098, 16.7978303],
+			[96.1493199, 16.7978384]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Shwedagon Pagoda 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:mm-06-shwedagon-pagoda@v1",
+			"workYear": 1769,
+			"confirmedPublicDomainDate": "1769-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Historic Buddhist stupa originating between the 6th and 10th centuries AD and enlarged to ~99 m in 1769–1775 under King Hsinbyushin; in the public domain worldwide. Original low-poly procedural mesh constructed from published architectural proportions and OSM footprint.",
+			"upstreamSourceRef": "unesco-tentative-6367",
+			"exclusions": [
+				"Underlying historic public-domain monument (Shwedagon Pagoda on Singuttara Hill, enlarged 1769 by King Hsinbyushin) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Shwedagon Pagoda LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Shwedagon Pagoda GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Shwedagon Pagoda LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting the Shwedagon Pagoda.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Shwedagon Pagoda mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Shwedagon Pagoda mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Shwedagon Pagoda mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "UNESCO World Heritage Centre Tentative List — Shwedagon Pagoda on Singuttara Hill",
+							"url": "https://whc.unesco.org/en/tentativelists/6367/",
+							"citation": "UNESCO World Heritage Tentative List Ref. 6367 (Shwedagon Pagoda, Myanmar)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://whc.unesco.org/en/tentativelists/6367/",
+			"path": "landmarks/shwedagon-pagoda/e7a35cb3-lod0.glb",
+			"sha256": "e7a35cb3e46dd92248d5bd703687d68ffb2e8ec182134bece964481d0e1d79ad",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/shwedagon-pagoda/e7a35cb3-lod0.glb",
+					"sha256": "e7a35cb3e46dd92248d5bd703687d68ffb2e8ec182134bece964481d0e1d79ad",
+					"minPixels": 40,
+					"triangles": 4540,
+					"bytes": 250756
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/shwedagon-pagoda/eabbacee-lod1.glb",
+					"sha256": "eabbaceee723261acbf0e848d0bc9d7b5afe47ec1555f928b87edcd158717bdb",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 968,
+					"bytes": 51984
+				}
+			]
+		}
+	},
+	{
+		"id": "victoria-memorial-kolkata",
+		"name": "Victoria Memorial",
+		"wikidata": "Q1356352",
+		"osm": "way/36165294",
+		"anchor": [88.3425486, 22.5449453],
+		"height": 56,
+		"yaw": 10.6,
+		"color": "#ebe6dc",
+		"suppressRadius": 75,
+		"foundationSkirtM": 2.5,
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Victoria Memorial 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:in-wb-victoria-memorial-kolkata@v1",
+			"workYear": 1921,
+			"confirmedPublicDomainDate": "2021-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Opened 1921; designed by Sir William Emerson (d. 26 December 1924) and Vincent Jerome Esch (d. 1950). Monument predates 1931 and all architects died more than 70 years ago; public domain worldwide.",
+			"upstreamSourceRef": "international-ffs-public-domain",
+			"exclusions": [
+				"Underlying public-domain monument (Victoria Memorial, Kolkata, completed 1921; Sir William Emerson d. 1924; Vincent Jerome Esch d. 1950) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; architect Sir William Emerson (d. 1924)"
+						},
+						{
+							"label": "Wikidata Q1356352 — Victoria Memorial",
+							"url": "https://www.wikidata.org/wiki/Q1356352",
+							"citation": "Wikidata item Q1356352"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; architect Sir William Emerson (d. 1924)"
+						},
+						{
+							"label": "Encyclopaedia Britannica — Victoria Memorial, Kolkata",
+							"url": "https://www.britannica.com/topic/Victoria-Memorial-Kolkata",
+							"citation": "Britannica entry for Victoria Memorial, Kolkata"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Victoria Memorial LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Victoria Memorial GLB assets.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and display of Victoria Memorial LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and interactive map export containing the Victoria Memorial mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Victoria Memorial mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Victoria Memorial mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						},
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Victoria Memorial mesh.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						},
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery.",
+					"jurisdiction": "GLOBAL",
+					"territories": ["worldwide"],
+					"evidence": [
+						{
+							"label": "Wikipedia — Victoria Memorial, Kolkata",
+							"url": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+							"citation": "Completed 1921; public domain worldwide"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://en.wikipedia.org/wiki/Victoria_Memorial,_Kolkata",
+			"path": "landmarks/victoria-memorial-kolkata/eb85e008-lod0.glb",
+			"sha256": "eb85e00884f8ff15bb8ea9e24cf214a57d25c5cba6f5b9d6693dd8d9f8edf23f",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/victoria-memorial-kolkata/eb85e008-lod0.glb",
+					"sha256": "eb85e00884f8ff15bb8ea9e24cf214a57d25c5cba6f5b9d6693dd8d9f8edf23f",
+					"minPixels": 40,
+					"triangles": 4592,
+					"bytes": 261900
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/victoria-memorial-kolkata/ddbc256e-lod1.glb",
+					"sha256": "ddbc256e8e2653a35de742f98a5e540bf263266702836c5de013536dcff959d5",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1380,
+					"bytes": 74436
+				}
+			]
+		}
+	},
+	{
+		"id": "wat-arun",
+		"name": "Wat Arun (Temple of Dawn)",
+		"wikidata": "Q724970",
+		"osm": "way/1020893594",
+		"anchor": [100.4889019, 13.7436944],
+		"height": 82,
+		"yaw": 340.89,
+		"color": "#e9e3d6",
+		"suppressRadius": 42,
+		"foundationSkirtM": 3,
+		"suppressPolygon": [
+			[100.489068, 13.7438867],
+			[100.4890729, 13.7438732],
+			[100.4890915, 13.7438212],
+			[100.4891178, 13.7438301],
+			[100.4891618, 13.7437076],
+			[100.4891376, 13.7436994],
+			[100.4891517, 13.7436554],
+			[100.4891599, 13.7436373],
+			[100.4891934, 13.7436194],
+			[100.4892102, 13.7435637],
+			[100.4891917, 13.7435311],
+			[100.4891344, 13.7435149],
+			[100.4891008, 13.7435328],
+			[100.4890828, 13.7435245],
+			[100.4890413, 13.7435121],
+			[100.4890506, 13.7434829],
+			[100.4889241, 13.7434427],
+			[100.4889149, 13.7434674],
+			[100.4888583, 13.7434493],
+			[100.4888447, 13.7434429],
+			[100.4888263, 13.7434103],
+			[100.4887689, 13.7433941],
+			[100.4887353, 13.743412],
+			[100.4887186, 13.7434677],
+			[100.4887372, 13.7435004],
+			[100.4887297, 13.743522],
+			[100.4887074, 13.7435789],
+			[100.4886817, 13.7435697],
+			[100.4886439, 13.7436696],
+			[100.4886694, 13.7436787],
+			[100.4886481, 13.7437395],
+			[100.4886412, 13.743753],
+			[100.4886077, 13.7437709],
+			[100.488591, 13.7438266],
+			[100.4886094, 13.7438593],
+			[100.4886667, 13.7438755],
+			[100.4887003, 13.7438576],
+			[100.4887188, 13.7438658],
+			[100.4887713, 13.743882],
+			[100.4887633, 13.743909],
+			[100.4888823, 13.7439458],
+			[100.4888911, 13.7439209],
+			[100.4889361, 13.7439344],
+			[100.4889604, 13.7439441],
+			[100.4889788, 13.7439768],
+			[100.4890362, 13.743993],
+			[100.4890698, 13.743975],
+			[100.4890864, 13.7439192],
+			[100.489068, 13.7438867]
+		],
+		"distribution": "public-redistribution",
+		"credit": {
+			"text": "Wat Arun (Temple of Dawn) 3D model © Teffen Ellis (CC-BY-NC-SA-4.0 OR LicenseRef-Commercial)",
+			"url": "https://earth.mailwoman.post/sources",
+			"termsSummary": "CC-BY-NC-SA-4.0 OR LicenseRef-Commercial"
+		},
+		"depictedWorkRights": {
+			"status": "public-domain",
+			"recordID": "rights:th-10-wat-arun@v1",
+			"workYear": 1851,
+			"confirmedPublicDomainDate": "1851-01-01",
+			"jurisdiction": "GLOBAL",
+			"notes": "Rattanakosin rebuilding initiated under King Rama II and completed in 1851 under King Rama III; 19th-century Buddhist temple monument in the public domain worldwide. Original low-poly procedural mesh authored from published architectural dimensions and OSM footprint.",
+			"upstreamSourceRef": "wikidata-q724970",
+			"exclusions": [
+				"Underlying historic public-domain temple monument (Wat Arun Phra Prang, rebuilding completed 1851) and OpenStreetMap factual footprint measurements are not claimed as proprietary by Teffen Ellis or Sister Software."
+			],
+			"operations": {
+				"internal-authoring": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "Blender authoring and local LOD generation.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						},
+						{
+							"label": "Wikipedia — Wat Arun",
+							"url": "https://en.wikipedia.org/wiki/Wat_Arun",
+							"citation": "Wat Arun architectural history and dimensions (~82 m Phra Prang, completed 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"cartographic-rendering": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Interactive Earth map rendering.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-delivery": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser delivery of Wat Arun LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"browser-caching": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Browser and CDN caching of public Wat Arun GLB.",
+					"jurisdiction": "GLOBAL",
+					"allowedCacheModes": ["no-store", "private-bounded", "public-immutable"],
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"offline-use": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Offline map storage and rendering of Wat Arun LOD meshes.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"geographic-tile-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Geographic tile or scene bundle distribution.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"map-export": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Static and vector map exports depicting Wat Arun.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"independent-download": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Independent GLB download.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"asset-redistribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public redistribution of Mailwoman's original Wat Arun mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"customer-deployment": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Customer deployment of Mailwoman's original Wat Arun mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"creative-commons-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"scope": "CC-BY-NC-SA-4.0 distribution of Mailwoman's original Wat Arun mesh.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"commercial-sublicensing": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Commercial sublicensing of Mailwoman's original 3D model expression only; underlying monument remains public domain.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "17 U.S.C. § 103",
+							"url": "https://www.law.cornell.edu/uscode/text/17/103",
+							"citation": "17 U.S.C. § 103"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"conditions": [
+						"Commercial license covers original Mailwoman mesh and materials only, excluding the underlying public-domain monument"
+					],
+					"revision": 1
+				},
+				"physical-reproduction": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Physical reproduction of the public-domain monument.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				},
+				"standalone-glb-distribution": {
+					"outcome": "allowed",
+					"basis": "public-domain",
+					"commercialContext": "both",
+					"purposes": ["commercial-use", "sale"],
+					"scope": "Public fetchable GLB v2 LOD delivery on tiles.mailwoman.post.",
+					"jurisdiction": "GLOBAL",
+					"evidence": [
+						{
+							"label": "Wikidata — Wat Arun (Q724970)",
+							"url": "https://www.wikidata.org/wiki/Q724970",
+							"citation": "Wikidata Q724970 (Wat Arun, Bangkok; rebuilt 1851)"
+						}
+					],
+					"reviewer": "Teffen Ellis",
+					"reviewedAt": "2027-01-02",
+					"revision": 1
+				}
+			}
+		},
+		"model": {
+			"format": "glb",
+			"version": 2,
+			"source": "international-ffs-public-domain",
+			"sourceURL": "https://en.wikipedia.org/wiki/Wat_Arun",
+			"path": "landmarks/wat-arun/dc2d62f7-lod0.glb",
+			"sha256": "dc2d62f749d26fac53561af55f20c432304d3a8927d3edb71b2afc7defc1347e",
+			"preserveOrigin": true,
+			"preserveScale": true,
+			"preserveMaterials": true,
+			"lods": [
+				{
+					"lod": 0,
+					"path": "landmarks/wat-arun/dc2d62f7-lod0.glb",
+					"sha256": "dc2d62f749d26fac53561af55f20c432304d3a8927d3edb71b2afc7defc1347e",
+					"minPixels": 40,
+					"triangles": 4744,
+					"bytes": 289436
+				},
+				{
+					"lod": 1,
+					"path": "landmarks/wat-arun/df758091-lod1.glb",
+					"sha256": "df758091357cfc7af84906f3f4a842973d5630d6e643a050fe0775908a53ca7a",
+					"minPixels": 0,
+					"maxPixels": 40,
+					"triangles": 1256,
+					"bytes": 80416
+				}
+			]
+		}
 	}
 ]
