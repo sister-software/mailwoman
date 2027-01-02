@@ -32,6 +32,8 @@ describe("usStateSlug", () => {
 		expect(usStateSlug("TX")).toBe("tx")
 		expect(usStateSlug("New York")).toBe("ny")
 		expect(usStateSlug("District of Columbia")).toBe("dc")
+		expect(usStateSlug("Guam")).toBe("gu")
+		expect(usStateSlug("Puerto Rico")).toBe("pr")
 	})
 
 	it("rejects non-states and multi-token values", () => {

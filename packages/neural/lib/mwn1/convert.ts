@@ -6,6 +6,7 @@
  *   16-byte-aligned `MWN1` container.
  */
 
+import { DEFAULT_BYTE_WINDOW } from "#input/byte-units"
 import {
 	MWN1_CHANNEL_NAMES,
 	MWN1_MAX_BYTE_CONVS,
@@ -53,7 +54,6 @@ const SPAN_PAD_RANK = 6
 const DEFAULT_MAX_SPAN = 8
 const DEFAULT_NUM_HEADS = 8
 const DEFAULT_MAX_SEQ_LEN = 128
-const DEFAULT_BYTE_WINDOW = 32
 const BYTE_PAD_ID = 256
 const DEFAULT_GRAMMAR_LAYER = 2
 
@@ -441,7 +441,7 @@ function inferONNXConfig(
 		return t ? t.dims[0]! : 0
 	}) as [number, number, number, number, number, number, number]
 
-	let countryAmbiguousScale = 0.5
+	let countryAmbiguousScale = 1
 
 	if (initMap.has("country_feature_scale")) {
 		const scales = readF32Array(get("country_feature_scale"))

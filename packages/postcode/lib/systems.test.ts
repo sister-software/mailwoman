@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { candidateSystemsForPostcode } from "#systems"
+import { candidateSystemsForPostcode, isUnitGradePostcodeHit } from "#systems"
 
 describe("candidateSystemsForPostcode", () => {
 	it("a bare 5-digit code is eligible for every numeric-postcode system (shape can't split them)", () => {
@@ -47,5 +47,11 @@ describe("candidateSystemsForPostcode", () => {
 		expect(candidateSystemsForPostcode("27")).toEqual([])
 		expect(candidateSystemsForPostcode("123456789")).toEqual([])
 		expect(candidateSystemsForPostcode("")).toEqual([])
+	})
+
+	it("classifies Canadian urban vs rural and invalid letters accurately", () => {
+		expect(isUnitGradePostcodeHit("M5V 3L9", "M5V 3L9")).toBe(true)
+		expect(isUnitGradePostcodeHit("K0A 1A0", "K0A 1A0")).toBe(false)
+		expect(isUnitGradePostcodeHit("D1A 1A1", "D1A 1A1")).toBe(false)
 	})
 })

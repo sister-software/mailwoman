@@ -5,16 +5,20 @@
  * @file Opens the national address-point databases built from Overture, one for each country that has one under the data root.
  */
 
-import { ServingRole } from "@mailwoman/core/layers"
+import { LayerManifestState, probeLayerManifest, ServingRole, type layerschemadatabase } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases } from "@mailwoman/core/resolver"
+import { parseDataPolicy } from "@mailwoman/license/refusals"
 import { sortedGlob } from "@mailwoman/platform-node/fs/readers"
 import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite"
 import { streetLocaleForCountry, type StreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
+import { assertLayerObligationsAccepted } from "#data/terms/obligations"
+import { $public } from "#env"
 import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
 
 /**
@@ -520,6 +524,22 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 				const resolved = (await isDirectory(candidate)) ? resolvePath(candidate, "lookup.db") : candidate
 
 				if (await pathExists(resolved)) {
+					const refuse = parseDataPolicy($public.MAILWOMAN_DATA_POLICY)
+
+					if (refuse.length) {
+						using db = new DatabaseClient<layerschemadatabase>(resolved, { readOnly: true })
+						const read = await probeLayerManifest(db)
+
+						if (read.state === LayerManifestState.Absent) {
+							throw new Error(
+								`MAILWOMAN_DATA_POLICY is set, and ${resolved} can't be checked against it: ${read.reason}. ` +
+									"Rebuild the layer, or update MAILWOMAN_DATA_POLICY."
+							)
+						}
+
+						assertLayerObligationsAccepted(read.manifest, resolved, refuse)
+					}
+
 					this.#resolvedPaths.set(cc, resolved)
 
 					break

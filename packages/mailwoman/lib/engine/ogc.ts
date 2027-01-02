@@ -28,7 +28,6 @@ import { parseDataPolicy } from "@mailwoman/license/refusals"
 import { dataRootPath } from "@mailwoman/platform-node/data-root"
 import { pathExists } from "@mailwoman/platform-node/fs/readers/stat"
 import type { NamedPath } from "@mailwoman/platform-node/paths"
-import { extractDelimited } from "@mailwoman/platform-node/scripting/arguments"
 import {
 	PostcodePlaceBrowser,
 	wofDatabaseHoldsPostcodes,
@@ -287,8 +286,7 @@ export async function createServeOGC(slot: GeocodeSessionSlot, options: ServeOGC
 		...(osm ? [{ provider: osm, keys: countries, regionOf: countryCodeOf }] : []),
 	]
 
-	const explicitWOF = $public.MAILWOMAN_WOF_DB ? extractDelimited($public.MAILWOMAN_WOF_DB) : null
-	const wofPaths = await existingWOFDatabasePaths(explicitWOF)
+	const wofPaths = await existingWOFDatabasePaths(null)
 	const candidateDB = await resolveCandidateDBPath(options.candidateDB ?? null)
 	const adminDBPath = wofPaths[0]
 

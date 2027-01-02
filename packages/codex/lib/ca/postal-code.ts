@@ -62,6 +62,12 @@ export type PostalCode = Tagged<string, "CaPostalCode">
 export const CA_POSTAL_CODE_PATTERN = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i
 
 /**
+ * Canadian urban postal-code shape.
+ * Excludes rural FSAs (`0` in second position) and forbidden Canada Post letters (`D, F, I, O, Q, U, W, Z`).
+ */
+export const CA_URBAN_POSTCODE_PATTERN = /^[ABCEGHJ-NPRSTVXY][1-9][ABCEGHJ-NPRSTV-Z]\s?\d[ABCEGHJ-NPRSTV-Z]\d$/i
+
+/**
  * Normalize a postal-code surface form to canonical `A1A 1A1`: uppercase and ensure
  * exactly one space between the FSA (first three chars) and the LDU (last three) —
  * `K1A0B1` → `K1A 0B1`, `k1a 0b1` → `K1A 0B1`.

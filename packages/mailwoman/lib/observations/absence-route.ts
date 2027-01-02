@@ -5,25 +5,20 @@ import { type CoverageCell, type LayerManifest, readLayerCoverage, readLayerMani
 import type { POIQueryResult } from "@mailwoman/core/pipeline"
 import { compareByCodePoint } from "@mailwoman/core/strings/compare"
 import { CoverageBasis, supportsExclusion } from "@mailwoman/evidence"
-import type {
-	CompiledGeographicModel,
-	ConceptRecord,
-	ExternalMappingRecord,
-	RelationAssertion,
-	SourceProvenance,
-} from "@mailwoman/geographic-model"
+import type { CompiledGeographicModel, SourceProvenance } from "@mailwoman/geographic-model"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import { recoverShortCellResolution } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { latLngToCell } from "@sister.software/h3"
 import type { PathBuilderLike } from "path-ts"
 
-import { readCommittedModel } from "#observations/committed-model"
+import {
+	AFFORDS_RELATION,
+	collectAffordanceLinks,
+	readCommittedModel,
+	type AffordedCategoryLink,
+} from "#observations/committed-model"
 import { resolvePOISearchCenter } from "#poi/scope"
-
-const AFFORDS_RELATION = "affords"
-
-const POI_TAXONOMY_VOCABULARY = "poi-taxonomy"
 
 /**
  * Records one coverage-qualified absence beside a POI answer, carrying both the artifact's
@@ -172,33 +167,18 @@ export interface AbsenceObservationRouteOptions {
 	model?: CompiledGeographicModel
 }
 
-interface AffordingCategory {
-	concept: ConceptRecord
-	assertion: RelationAssertion
-	mapping: ExternalMappingRecord
-}
+function indexAffordingCategories(model: CompiledGeographicModel): Map<string, AffordedCategoryLink[]> {
+	const byExternalID = new Map<string, AffordedCategoryLink[]>()
 
-function indexAffordingCategories(model: CompiledGeographicModel): Map<string, AffordingCategory> {
-	const byExternalID = new Map<string, AffordingCategory>()
+	for (const link of collectAffordanceLinks(model)) {
+		const externalID = String(link.mapping.externalID)
+		const existing = byExternalID.get(externalID)
 
-	const mappings = model.mappings.filter((mapping) => mapping.vocabulary === POI_TAXONOMY_VOCABULARY)
-
-	for (const concept of model.concepts.toSorted((left, right) =>
-		compareByCodePoint(String(left.id), String(right.id))
-	)) {
-		const mapping = mappings.find((candidate) => String(candidate.concept) === String(concept.id))
-
-		if (!mapping) continue
-
-		const assertion = concept.assertions.find((candidate) => String(candidate.relation) === AFFORDS_RELATION)
-
-		if (!assertion) continue
-
-		const externalID = String(mapping.externalID)
-
-		if (byExternalID.has(externalID)) continue
-
-		byExternalID.set(externalID, { concept, assertion, mapping })
+		if (existing) {
+			existing.push(link)
+		} else {
+			byExternalID.set(externalID, [link])
+		}
 	}
 
 	return byExternalID
@@ -287,7 +267,7 @@ export async function createAbsenceObservationRoute(
 }
 
 interface DecisionContext {
-	affording: Map<string, AffordingCategory>
+	affording: Map<string, AffordedCategoryLink[]>
 	model: CompiledGeographicModel
 	db: DatabaseClient<POIDatabase>
 	identity: AbsenceRouteIdentity
@@ -303,7 +283,8 @@ async function decide(answer: POIQueryResult | null, context: DecisionContext): 
 	if (intent.subject.kind !== "category") return { fired: false, refusal: "subject_not_a_category" }
 
 	const { categoryIDs } = intent.subject
-	const afforded = categoryIDs.map((id) => context.affording.get(id)).find((entry) => entry !== undefined)
+	const affordedLinks = categoryIDs.map((id) => context.affording.get(id)).find((entry) => entry?.length)
+	const afforded = affordedLinks?.[0]
 
 	if (!afforded) return { fired: false, refusal: "no_affordance_assertion" }
 

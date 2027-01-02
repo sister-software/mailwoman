@@ -182,7 +182,8 @@ pub fn check_record(record: &TrainingRecord) -> Result<(), String> {
 		(record.grant.as_ref().is_none_or(grant_ok), "grant"),
 		(
 			!record.trainer.version.is_empty()
-				&& ["commercial", "open-source"].contains(&record.trainer.build.as_str()),
+				&& ["commercial", "open-source"].contains(&record.trainer.build.as_str())
+				&& !record.trainer.image.as_deref().is_some_and(str::is_empty),
 			"trainer",
 		),
 		(is_hex(&record.resolved_config_sha256, 64), "resolved_config_sha256"),
@@ -191,7 +192,10 @@ pub fn check_record(record: &TrainingRecord) -> Result<(), String> {
 			"corpus_manifest_sha256",
 		),
 		(
-			record.parent.as_ref().is_none_or(|p| is_hex(&p.model_sha256, 64)),
+			record
+				.parent
+				.as_ref()
+				.is_none_or(|p| is_hex(&p.model_sha256, 64) && !p.run_id.as_deref().is_some_and(str::is_empty)),
 			"parent",
 		),
 		(
@@ -360,21 +364,26 @@ pub fn verify_manifest(path: &Path, trust: &TrustMap, require_signature: bool) -
 			}
 		}
 		(Some(kid), Some(signature)) => {
+			if kid.is_empty() || !is_base64url(signature) {
+				return refused(
+					"malformed",
+					"manifest: kid or signature does not match the manifest schema",
+				);
+			}
 			let Some(key) = trust.get(kid) else {
 				return refused(
 					"unknown_key",
 					format!("signed by provenance key id {kid}, which this build does not trust"),
 				);
 			};
-			let signed = is_base64url(signature)
-				&& BASE64URL
-					.decode(signature)
-					.ok()
-					.and_then(|bytes| Signature::from_slice(&bytes).ok())
-					.is_some_and(|s| {
-						key.verify_strict(format!("{PROVENANCE_PREFIX}.{}", manifest.payload).as_bytes(), &s)
-							.is_ok()
-					});
+			let signed = BASE64URL
+				.decode(signature)
+				.ok()
+				.and_then(|bytes| Signature::from_slice(&bytes).ok())
+				.is_some_and(|s| {
+					key.verify_strict(format!("{PROVENANCE_PREFIX}.{}", manifest.payload).as_bytes(), &s)
+						.is_ok()
+				});
 			if !signed {
 				return refused("bad_signature", format!("signature does not verify under key id {kid}"));
 			}

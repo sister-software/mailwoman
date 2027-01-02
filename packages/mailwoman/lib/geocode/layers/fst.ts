@@ -14,6 +14,7 @@ import type { PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
 import type { ParsePriorArtifacts } from "#geocode/parse-priors"
+import { localeToCountry } from "#geocode/scope/country"
 
 /**
  * The selection scope of a locale's gazetteer FST: the locale's country, such as `US` for `en-US`.
@@ -21,9 +22,7 @@ import type { ParsePriorArtifacts } from "#geocode/parse-priors"
  * A locale without a region subtag reads the unscoped entry.
  */
 export function gazetteerFSTScope(locale: string): { country: string | null; subdivision: null } {
-	const region = locale.split("-")[1]
-
-	return { country: region ? region.toUpperCase() : null, subdivision: null }
+	return { country: localeToCountry(locale), subdivision: null }
 }
 
 /**

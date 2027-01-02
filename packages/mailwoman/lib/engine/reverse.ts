@@ -68,18 +68,10 @@ export async function resolvePolygonDBPath(dataRoot: PathBuilderLike = dataRootP
  *
  * Returns `null` when no admin database with a `place_bbox` R*Tree is available.
  */
-export async function openServeReverseGeocoder(
-	processScope: ServiceRegistry,
-	dataRoot: PathBuilderLike
+export async function openWOFReverseGeocoder(
+	mod: typeof import("@mailwoman/resolver-wof-sqlite"),
+	dataRoot: PathBuilderLike = dataRootPath()
 ): Promise<WOFReverseGeocoder | null> {
-	let mod: typeof import("@mailwoman/resolver-wof-sqlite")
-
-	try {
-		mod = await processScope.resolve(ResolverModuleService)
-	} catch {
-		return null
-	}
-
 	const adminCandidates = await resolveAdminCandidates(dataRoot)
 
 	if (!adminCandidates.length) return null
@@ -98,6 +90,24 @@ export async function openServeReverseGeocoder(
 	}
 
 	return null
+}
+
+/**
+ * Opens a {@link WOFReverseGeocoder} using the resolver module service from `processScope`.
+ */
+export async function openServeReverseGeocoder(
+	processScope: ServiceRegistry,
+	dataRoot: PathBuilderLike
+): Promise<WOFReverseGeocoder | null> {
+	let mod: typeof import("@mailwoman/resolver-wof-sqlite")
+
+	try {
+		mod = await processScope.resolve(ResolverModuleService)
+	} catch {
+		return null
+	}
+
+	return openWOFReverseGeocoder(mod, dataRoot)
 }
 
 /**

@@ -228,7 +228,7 @@ function scriptIsFreeToDerive(country: string): boolean {
 	const code = country.trim().toUpperCase()
 	const known = slotParity.get(code)
 
-	if (known) return known
+	if (known !== undefined) return known
 
 	const latin = layoutForCountry(code, "latin")
 	const local = layoutForCountry(code, "local")

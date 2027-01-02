@@ -19,7 +19,11 @@ export function sleep(milliseconds: number, signal?: AbortSignal): Promise<void>
  *
  * @returns The callback's result from the first successful attempt.
  */
-export async function tryWithBackoff<T>(attempts: number, callback: () => T): Promise<T> {
+export async function tryWithBackoff<T>(
+	attempts: number,
+	callback: () => T | Promise<T>,
+	signal?: AbortSignal
+): Promise<T> {
 	let lastError: unknown
 
 	for (let i = 0; i < attempts; i++) {
@@ -31,9 +35,11 @@ export async function tryWithBackoff<T>(attempts: number, callback: () => T): Pr
 			lastError = error
 		}
 
-		// Retry after fixed-duration jitter.
-		const delay = Math.floor(Math.random() * 1000) + 1000 * attempts
-		await sleep(delay)
+		if (i < attempts - 1) {
+			const delay = Math.floor(Math.random() * 1000) + 1000 * (i + 1)
+
+			await sleep(delay, signal)
+		}
 	}
 
 	throw lastError

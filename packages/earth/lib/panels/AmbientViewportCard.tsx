@@ -79,7 +79,7 @@ function readFeatureQID(feature: MapGeoJSONFeature): string | null {
 }
 
 function readFeatureWOFID(feature: MapGeoJSONFeature): number | null {
-	for (const key of ["wof:id", "wof_id"] as const) {
+	for (const key of ["wof:id", "wof_id", "spr_id"] as const) {
 		const raw = feature.properties?.[key]
 		const numeric = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/u.test(raw) ? Number(raw) : null
 

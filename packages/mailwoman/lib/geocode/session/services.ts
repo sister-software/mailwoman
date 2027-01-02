@@ -60,6 +60,7 @@ import {
 import { selectedParsePriorArtifacts } from "#geocode/layers/fst"
 import type { openOSMRegionDatabases } from "#geocode/layers/osm"
 import { GEOCODE_DEFAULT_LOCALE, type GeocodeSessionOptions } from "#geocode/options"
+import { localeToCountry } from "#geocode/scope/country"
 import type { ForkEntityProbe, LayerRoutes } from "#geocode/session/layers"
 import { createStopwordPOIPhraseLookup } from "#poi/intent"
 import { ClassifierService, registerClassifierService } from "#services/classifier"
@@ -175,7 +176,7 @@ export function registerLocaleServices(registry: ServiceRegistry, options: Geoco
 	// An address-point database passed by path is read under the street locale
 	// of the session locale's country.
 	// A locale tag without a region takes the default locale's country.
-	const explicitAddressPointRegion = options.locale.split("-")[1] ?? GEOCODE_DEFAULT_LOCALE.split("-")[1]!
+	const explicitAddressPointRegion = localeToCountry(options.locale) ?? localeToCountry(GEOCODE_DEFAULT_LOCALE)!
 
 	defineUnlessProvided(registry, S.explicitAddressPoints, {
 		needs: { mod: ResolverModuleService },

@@ -48,6 +48,7 @@ const ODBL_RETRIEVED_SOURCE_RE =
 
 const PLACETYPE_TO_COMPONENT_TAG: Readonly<Record<string, ComponentTag>> = {
 	locality: "locality",
+	municipality: "locality",
 	localadmin: "locality",
 	borough: "locality",
 	town: "locality",

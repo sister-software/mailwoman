@@ -261,6 +261,17 @@ export default {
 			},
 		},
 		{
+			// This standalone CI script runs without a monorepo install.
+			files: ["docker/verify-vex.mjs"],
+			rules: {
+				"typescript/no-restricted-imports": "off",
+				"no-restricted-properties": restrictedPropertiesExcept(JSON_PARSE, JSON_STRINGIFY),
+				"no-process-env": "off",
+				"node/no-process-env": "off",
+				"sister-software/no-process-globals": "off",
+			},
+		},
+		{
 			// These files cannot depend on `@mailwoman/core`.
 			// The `docs/static` scripts run without a monorepo install.
 			// The leaf packages also avoid pulling in core's shipped data.

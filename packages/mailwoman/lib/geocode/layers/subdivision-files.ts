@@ -13,9 +13,10 @@
  *      with `releases.json` version pinning.
  */
 
-import { ServingRole } from "@mailwoman/core/layers"
+import { LayerManifestState, probeLayerManifest, ServingRole, type layerschemadatabase } from "@mailwoman/core/layers"
 import type { AddressPointLookup, InterpolationLookup } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+import { parseDataPolicy } from "@mailwoman/license/refusals"
 import { databaseRootPath } from "@mailwoman/platform-node/data-root"
 import { sortedGlob, tryReadLocalJSONFile } from "@mailwoman/platform-node/fs/readers"
 import { isDirectory, pathExists } from "@mailwoman/platform-node/fs/readers/stat"
@@ -25,11 +26,32 @@ import {
 	parseInterpolationLayerManifest,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation/manifest"
 import { addressPointDatabaseRoot, interpolationDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
 import { type DatabaseFamily, readReleaseManifest, resolveDatabasePath } from "#data/catalog/release"
+import { assertLayerObligationsAccepted } from "#data/terms/obligations"
+import { $public } from "#env"
 import type { RegionDatabaseFactory, RegionFile, RegionFileSource } from "#geocode/layers/regions"
+
+async function assertSubdivisionLayerAccepted(path: string): Promise<void> {
+	const refuse = parseDataPolicy($public.MAILWOMAN_DATA_POLICY)
+
+	if (!refuse.length) return
+
+	using db = new DatabaseClient<layerschemadatabase>(path, { readOnly: true })
+	const read = await probeLayerManifest(db)
+
+	if (read.state === LayerManifestState.Absent) {
+		throw new Error(
+			`MAILWOMAN_DATA_POLICY is set, and ${path} can't be checked against it: ${read.reason}. ` +
+				"Rebuild the layer, or update MAILWOMAN_DATA_POLICY."
+		)
+	}
+
+	assertLayerObligationsAccepted(read.manifest, path, refuse)
+}
 
 const SUBDIVISION_FILENAME_PATTERNS: Record<DatabaseFamily, RegExp> = {
 	"address-points": /^address-points-([a-z]{2})-([a-z0-9]+)(?:-.+)?\.db$/u,
@@ -159,18 +181,25 @@ async function locateManifestInterpolationPaths(dataRoot: string): Promise<Map<s
 	if (rawIndex !== null) {
 		const index = parseInterpolationIndex(rawIndex)
 
-		if (index) {
-			for (const [, entry] of Object.entries(index.countries).toSorted(([left], [right]) =>
-				compareByScalarValue(left, right)
-			)) {
-				const manifestPath = resolveLocalInterpolationAssetPath(dataRoot, entry.manifest)
-				const rawManifest = await tryReadLocalJSONFile<unknown>(manifestPath)
-				const parsed = rawManifest !== null ? parseInterpolationLayerManifest(rawManifest) : null
+		if (!index) {
+			throw new Error(`Invalid interpolation index JSON at ${indexPath}`)
+		}
 
-				if (parsed) {
-					await registerManifest(parsed)
-				}
+		for (const [, entry] of Object.entries(index.countries).toSorted(([left], [right]) =>
+			compareByScalarValue(left, right)
+		)) {
+			const manifestPath = resolveLocalInterpolationAssetPath(dataRoot, entry.manifest)
+			const rawManifest = await tryReadLocalJSONFile<unknown>(manifestPath)
+
+			if (rawManifest === null) continue
+
+			const parsed = parseInterpolationLayerManifest(rawManifest)
+
+			if (!parsed) {
+				throw new Error(`Invalid interpolation manifest JSON at ${manifestPath}`)
 			}
+
+			await registerManifest(parsed)
 		}
 	}
 
@@ -180,11 +209,16 @@ async function locateManifestInterpolationPaths(dataRoot: string): Promise<Map<s
 
 		for (const manifestPath of [...versioned.toReversed(), ...direct]) {
 			const rawManifest = await tryReadLocalJSONFile<unknown>(manifestPath)
-			const parsed = rawManifest !== null ? parseInterpolationLayerManifest(rawManifest) : null
 
-			if (parsed) {
-				await registerManifest(parsed)
+			if (rawManifest === null) continue
+
+			const parsed = parseInterpolationLayerManifest(rawManifest)
+
+			if (!parsed) {
+				throw new Error(`Invalid interpolation manifest JSON at ${manifestPath}`)
 			}
+
+			await registerManifest(parsed)
 		}
 	}
 
@@ -217,6 +251,7 @@ export function subdivisionFileSources(
 				const files = new Map<string, RegionFile<AddressPointLookup>>()
 
 				for (const [subdivision, path] of await locateSubdivisionPaths(root, "address-points", await readCatalog())) {
+					await assertSubdivisionLayerAccepted(path)
 					const country = subdivision.slice(0, 2)
 
 					files.set(subdivision, {
@@ -235,11 +270,13 @@ export function subdivisionFileSources(
 				const currentCatalog = await readCatalog()
 
 				for (const [subdivision, path] of await locateSubdivisionPaths(root, "interpolation", currentCatalog)) {
+					await assertSubdivisionLayerAccepted(path)
 					files.set(subdivision, { path, open: () => new factory.StreetInterpolator({ dbPath: path }) })
 				}
 
 				for (const [regionKey, path] of await locateManifestInterpolationPaths(root)) {
 					if (!files.has(regionKey)) {
+						await assertSubdivisionLayerAccepted(path)
 						files.set(regionKey, { path, open: () => new factory.StreetInterpolator({ dbPath: path }) })
 					}
 				}

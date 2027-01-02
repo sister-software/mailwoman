@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
+import { allowsScriptEdit1Recovery, isShortHanJapaneseToken } from "@mailwoman/codex/names/script-folds"
 import {
 	isODbLSyntheticPlaceID,
 	isSyntheticPostcodeID,
@@ -257,6 +258,8 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		hasCountryEvidence: boolean,
 		queryKeyFold: (key: NameKey) => NameKey
 	): Promise<string[]> {
+		if (isShortHanJapaneseToken(nameKey)) return []
+
 		const queryDelKeys = del1Keys(nameKey, CANDIDATE_DEL1_MAX_LENGTH + 1)
 
 		if (!queryDelKeys.length) return []
@@ -275,6 +278,8 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 			const nk = queryKeyFold(String(hit.name_key) as NameKey)
 
 			if (nk === nameKey || matched.has(nk)) continue
+
+			if (!allowsScriptEdit1Recovery(nameKey, nk)) continue
 
 			if (oneEditDistance(nameKey, nk) > 1) continue
 

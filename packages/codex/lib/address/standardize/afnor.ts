@@ -14,7 +14,6 @@
 import { ADDRESS_LAYOUTS, layoutForCountry } from "#address/layouts"
 import { renderAddress, type ComponentDict } from "#address/render"
 import type { ComponentTag } from "#component"
-import { isCedex } from "#fr/cedex"
 import { normalizeCodePostal } from "#fr/code-postal"
 
 /**
@@ -191,11 +190,7 @@ function abbreviateAFNORLine(line: string): string {
  * Normalizes a French `cedex` span to uppercase `"CEDEX"` or `"CEDEX NN"`.
  */
 function normalizeAFNORCedex(raw: string): string {
-	const folded = foldAFNORLine(raw)
-
-	if (isCedex(folded)) return folded
-
-	return folded
+	return foldAFNORLine(raw)
 }
 
 /**

@@ -22,13 +22,14 @@
 
 import type { SystemCode } from "@mailwoman/codex/address/system/code"
 import { normalizeAuPostcode } from "@mailwoman/codex/au"
-import { normalizeCaPostalCode } from "@mailwoman/codex/ca"
+import { CA_URBAN_POSTCODE_PATTERN, normalizeCaPostalCode } from "@mailwoman/codex/ca"
 import { normalizePLZ } from "@mailwoman/codex/de"
 import { normalizeCodigoPostal } from "@mailwoman/codex/es"
 import { normalizeCodePostal } from "@mailwoman/codex/fr"
 import { normalizeUkPostcode, UK_POSTCODE_PATTERN } from "@mailwoman/codex/gb"
 import { normalizeCAP } from "@mailwoman/codex/it"
 import { normalizeJpPostalCode } from "@mailwoman/codex/jp"
+import { SG_POSTCODE_PATTERN } from "@mailwoman/codex/labels/postcode/compact"
 import { NL_PC6_SURFACE_PATTERN } from "@mailwoman/codex/nl/postcode"
 import { normalizeNZPostcode } from "@mailwoman/codex/nz"
 import { isZipCode } from "@mailwoman/codex/us"
@@ -114,7 +115,7 @@ export const UNIT_GRADE_POSTCODE: ReadonlyArray<RegExp> = [
 	UK_POSTCODE_PATTERN,
 	// Rural forward sortation areas have a `0` in second position.
 	// `[1-9]` excludes them.
-	/^[A-Z][1-9][A-Z]\s?\d[A-Z]\d$/i,
+	CA_URBAN_POSTCODE_PATTERN,
 	// IE Eircode identifies a single unique address.
 	// A bare routing key (`D02`) doesn't match.
 	new RegExp(`^${COUNTRY_POSTCODE_AUTHORITY_PATTERNS["IE"]!}$`, "i"),
@@ -132,7 +133,7 @@ export const UNIT_GRADE_POSTCODE: ReadonlyArray<RegExp> = [
  * codes in other countries, so unit granularity requires the country.
  */
 export const COUNTRY_UNIT_GRADE_POSTCODE: Readonly<Record<string, RegExp>> = {
-	SG: /^\d{6}$/,
+	SG: SG_POSTCODE_PATTERN,
 }
 
 /**

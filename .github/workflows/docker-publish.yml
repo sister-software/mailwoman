@@ -91,29 +91,7 @@ jobs:
         env:
           SLIM_VEX_FILE: ${{ steps.version.outputs.slim_vex_file }}
           DISTROLESS_VEX_FILE: ${{ steps.version.outputs.distroless_vex_file }}
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const files = [...new Set([process.env.SLIM_VEX_FILE, process.env.DISTROLESS_VEX_FILE].filter(Boolean))];
-            for (const file of files) {
-              const doc = JSON.parse(fs.readFileSync(file, "utf8"));
-              if (doc.bomFormat !== "CycloneDX" || !Array.isArray(doc.vulnerabilities)) {
-                throw new Error("Invalid CycloneDX VEX document: " + file);
-              }
-              if (typeof doc.metadata?.component?.purl !== "string" || doc.metadata.component.purl.trim() === "") {
-                throw new Error("Missing metadata.component.purl in VEX document: " + file);
-              }
-              for (const v of doc.vulnerabilities) {
-                if (!v.id || !v.analysis?.state || !v.analysis?.detail) {
-                  throw new Error("Incomplete VEX vulnerability entry in " + file + ": " + JSON.stringify(v));
-                }
-                if (v.analysis.state === "not_affected" && !v.analysis.justification) {
-                  throw new Error("Missing not_affected justification in " + file + ": " + v.id);
-                }
-              }
-              console.log("Validated CycloneDX VEX:", file, "entries:", doc.vulnerabilities.length);
-            }
-          '
+        run: node docker/verify-vex.mjs "$SLIM_VEX_FILE" "$DISTROLESS_VEX_FILE"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0

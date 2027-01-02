@@ -136,13 +136,13 @@ function summarizeReport(xml: string): Omit<SuiteSummary, "iut" | "image" | "rep
 
 	const tests: ReportedTest[] = []
 
-	for (const match of xml.matchAll(/<test-method([^>]*)>([\s\S]*?)<\/test-method>/g)) {
+	for (const match of xml.matchAll(/<test-method([^>]*?)(?:\/>|>([\s\S]*?)<\/test-method>)/g)) {
 		const attributes = match[1]!
 		const status = attribute(attributes, "status")
 
 		if (status !== "FAIL" && status !== "SKIP") continue
 
-		const body = match[2]!
+		const body = match[2] ?? ""
 
 		tests.push({
 			status,

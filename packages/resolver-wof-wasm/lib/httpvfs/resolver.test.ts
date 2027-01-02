@@ -425,4 +425,40 @@ describe("browser/Worker WOFCandidateTableLookup key folds, del1, and skeleton p
 		expect(aliasHit?.nameRole).toBe("variant")
 		expect(aliasHit?.population).toBe(1_488_202)
 	})
+
+	test("does not recover short Han/Japanese tokens via del1 fuzzy matching", async () => {
+		const db = trackDatabase(DatabaseClient.temp<CandidateDatabase>())
+
+		db.exec(`
+			CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE);
+			CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT NOT NULL UNIQUE);
+			CREATE TABLE candidate (
+				name_key TEXT NOT NULL,
+				country_id INTEGER NOT NULL,
+				region_id INTEGER NOT NULL,
+				placetype_id INTEGER NOT NULL,
+				neg_rank REAL NOT NULL,
+				spr_id INTEGER NOT NULL,
+				name TEXT NOT NULL,
+				latitude REAL NOT NULL,
+				longitude REAL NOT NULL,
+				min_lat REAL, min_lon REAL, max_lat REAL, max_lon REAL,
+				population INTEGER,
+				is_primary INTEGER NOT NULL DEFAULT 1,
+				name_role TEXT
+			);
+			CREATE TABLE candidate_del1 (del_key TEXT NOT NULL, name_key TEXT NOT NULL);
+			INSERT INTO country_codes VALUES (1, 'JP');
+			INSERT INTO placetype_codes VALUES (1, 'locality');
+			INSERT INTO candidate VALUES
+				('東北', 1, 0, 1, -5.0, 102, '東北', 38.2682, 140.8694, NULL, NULL, NULL, NULL, 100000, 1, NULL);
+			INSERT INTO candidate_del1 VALUES ('東', '東北');
+		`)
+
+		const lk = new WOFCandidateTableLookup(stubRangeDatabase(db))
+
+		const hits = await lk.findPlace({ text: "東京", placetype: "locality", country: "JP" })
+
+		expect(hits).toEqual([])
+	})
 })
